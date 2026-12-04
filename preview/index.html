@@ -280,11 +280,11 @@
             <transition name="slide-up">
                 <div v-if="cartTotalCount > 0" class="fixed bottom-0 left-0 right-0 z-50 p-4 bg-white/95 backdrop-blur border-t border-gray-200 shadow-[0_-4px_20px_rgba(0,0,0,0.1)] safe-area-bottom">
                     <div class="max-w-2xl mx-auto flex items-center justify-between">
-                        <div class="flex flex-col cursor-pointer" @click="isCheckoutModalOpen = true">
+                        <div class="flex flex-col cursor-pointer" @click="openCheckout">
                             <span class="text-xs text-gray-500 font-medium">購物車內有 <b class="text-gray-800">{{ cartTotalCount }}</b> 件商品</span>
                             <span class="text-2xl font-bold text-gray-900 font-mono tracking-tight">Total: <span class="text-primary">${{ formatPrice(cartTotalPrice) }}</span></span>
                         </div>
-                        <button @click="isCheckoutModalOpen = true" class="bg-gray-900 hover:bg-black text-white px-8 py-3 rounded-xl font-bold shadow-lg shadow-gray-300 active:scale-95 transition-all flex items-center space-x-2">
+                        <button @click="openCheckout" class="bg-gray-900 hover:bg-black text-white px-8 py-3 rounded-xl font-bold shadow-lg shadow-gray-300 active:scale-95 transition-all flex items-center space-x-2">
                             <span>去結帳</span>
                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-5 h-5"><path fill-rule="evenodd" d="M3 10a.75.75 0 01.75-.75h10.638L10.23 5.29a.75.75 0 111.04-1.08l5.5 5.25a.75.75 0 010 1.08l-5.5 5.25a.75.75 0 11-1.04-1.08l4.158-3.96H3.75A.75.75 0 013 10z" clip-rule="evenodd" /></svg>
                         </button>
@@ -294,11 +294,14 @@
 
             <!-- Checkout Modal -->
             <div v-if="isCheckoutModalOpen" class="fixed inset-0 z-[60] flex items-end sm:items-center justify-center pointer-events-none">
-                <div class="absolute inset-0 bg-black/60 backdrop-blur-sm pointer-events-auto transition-opacity duration-300" @click="isCheckoutModalOpen = false"></div>
+                <div class="absolute inset-0 bg-black/60 backdrop-blur-sm pointer-events-auto transition-opacity duration-300" @click="closeCheckout"></div>
                 <div class="bg-white w-full max-w-md h-[90vh] sm:h-auto sm:max-h-[85vh] sm:rounded-2xl rounded-t-2xl shadow-2xl pointer-events-auto flex flex-col animate-slide-up sm:animate-fade-in relative">
                     <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between bg-gray-50 sm:rounded-t-2xl">
-                        <h2 class="text-xl font-bold text-gray-800 flex items-center">訂單確認</h2>
-                        <button @click="isCheckoutModalOpen = false" class="text-gray-400 hover:text-gray-600 p-2 rounded-full hover:bg-gray-200 transition-colors"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-6 h-6"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg></button>
+                        <button @click="closeCheckout" class="-ml-2 flex items-center gap-1 px-3 py-2 rounded-full text-primary font-bold hover:bg-orange-50 active:bg-orange-100 transition-colors">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="w-5 h-5"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" /></svg>
+                            <span>繼續選購</span>
+                        </button>
+                        <h2 class="text-lg font-bold text-gray-800">訂單確認</h2>
                     </div>
                     <div class="flex-1 overflow-y-auto p-6 bg-white">
                         <div class="mb-8">
@@ -351,8 +354,8 @@
                     <div class="pt-2 pb-2 flex justify-center touch-none" @touchstart="dragStart" @touchmove="dragMove" @touchend="dragEnd">
                         <span class="w-10 h-1.5 rounded-full bg-gray-300"></span>
                     </div>
-                    <button @click="closeSheet" aria-label="關閉" class="absolute top-2 right-2 z-10 w-9 h-9 flex items-center justify-center rounded-full bg-white/90 text-gray-500 hover:text-gray-800 shadow-sm">
-                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+                    <button @click="closeSheet" aria-label="關閉" class="absolute top-3 right-3 z-10 w-12 h-12 flex items-center justify-center rounded-full bg-white/95 text-gray-700 hover:text-gray-900 shadow-md border border-gray-200">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="w-7 h-7"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
                     </button>
                     <div class="flex-1 overflow-y-auto overscroll-contain px-4 pb-4">
                         <div class="relative">
@@ -558,7 +561,18 @@
                     if (history.state && history.state.sheet) history.back();
                     else hideSheet();
                 };
+                // 結帳頁也一樣：手機返回鍵回到商品頁
+                const openCheckout = () => {
+                    if (isCheckoutModalOpen.value) return;
+                    isCheckoutModalOpen.value = true;
+                    history.pushState({ checkout: true }, '');
+                };
+                const closeCheckout = () => {
+                    if (history.state && history.state.checkout) history.back();
+                    else isCheckoutModalOpen.value = false;
+                };
                 window.addEventListener('popstate', () => {
+                    isCheckoutModalOpen.value = false;
                     if (lightbox.isOpen) closeLightbox();
                     if (sheetItem.value) hideSheet();
                 });
@@ -725,7 +739,7 @@
                 };
 
                 const scrollToCartOrOpenModal = () => {
-                    if (cartTotalCount.value > 0) isCheckoutModalOpen.value = true;
+                    if (cartTotalCount.value > 0) openCheckout();
                     else alert("購物車是空的喔！快去選購吧 😋");
                 };
 
@@ -764,6 +778,8 @@
                     cartDetails,
                     customer,
                     isCheckoutModalOpen,
+                    openCheckout,
+                    closeCheckout,
                     isFormValid,
                     currentCategory,
                     allCategories,
