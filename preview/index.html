@@ -145,6 +145,11 @@
                         </button>
                     </div>
 
+                    <!-- 我的訂單：這支手機下過單才顯示 -->
+                    <button v-if="savedOrders.length" @click="openMyOrders" aria-label="我的訂單" class="flex-shrink-0 w-10 h-10 flex items-center justify-center text-gray-600 hover:text-primary active:bg-gray-100 rounded-full transition-colors">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-7 h-7"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 002.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 00-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 00.75-.75 2.25 2.25 0 00-.1-.664m-5.8 0A2.251 2.251 0 0113.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m0 0H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V9.375c0-.621-.504-1.125-1.125-1.125H8.25z" /></svg>
+                    </button>
+
                     <!-- 右側購物車 -->
                     <div class="relative cursor-pointer flex-shrink-0 w-10 h-10 flex items-center justify-center text-gray-600 hover:text-primary active:bg-gray-100 rounded-full transition-colors" @click="scrollToCartOrOpenModal">
                         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-7 h-7">
@@ -274,6 +279,7 @@
                 <p v-if="siteSettings.brand_name">&copy; {{ siteSettings.brand_name }} All Rights Reserved.</p>
                 <!-- 這一行永遠顯示 -->
                 <p class="mt-1">Designed by 老田</p>
+                <button @click="openMyOrders" class="mt-3 text-primary font-bold underline underline-offset-2">我的訂單</button>
             </footer>
 
             <!-- Float Cart -->
@@ -297,13 +303,34 @@
                 <div class="absolute inset-0 bg-black/60 backdrop-blur-sm pointer-events-auto transition-opacity duration-300" @click="closeCheckout"></div>
                 <div class="bg-white w-full max-w-md h-[90vh] sm:h-auto sm:max-h-[85vh] sm:rounded-2xl rounded-t-2xl shadow-2xl pointer-events-auto flex flex-col animate-slide-up sm:animate-fade-in relative">
                     <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between bg-gray-50 sm:rounded-t-2xl">
-                        <button @click="closeCheckout" class="-ml-2 flex items-center gap-1 px-3 py-2 rounded-full text-primary font-bold hover:bg-orange-50 active:bg-orange-100 transition-colors">
+                        <button @click="order.placed ? finishOrder() : closeCheckout()" class="-ml-2 flex items-center gap-1 px-3 py-2 rounded-full text-primary font-bold hover:bg-orange-50 active:bg-orange-100 transition-colors">
                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="w-5 h-5"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" /></svg>
-                            <span>繼續選購</span>
+                            <span>{{ order.placed ? '回到首頁' : '繼續選購' }}</span>
                         </button>
-                        <h2 class="text-lg font-bold text-gray-800">訂單確認</h2>
+                        <h2 class="text-lg font-bold text-gray-800">{{ order.placed ? '訂單已送出' : '訂單確認' }}</h2>
                     </div>
-                    <div class="flex-1 overflow-y-auto p-6 bg-white">
+                    <!-- 送出成功 -->
+                    <div v-if="order.placed" class="flex-1 overflow-y-auto p-6 bg-white">
+                        <div class="text-center mb-6">
+                            <div class="mx-auto w-16 h-16 rounded-full bg-green-100 text-green-600 flex items-center justify-center mb-3">
+                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="3" stroke="currentColor" class="w-9 h-9"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" /></svg>
+                            </div>
+                            <p class="text-xl font-bold text-gray-800">訂單已送出！</p>
+                            <p class="text-gray-500 mt-1">何媽媽會收到這張訂單，不用再另外傳 LINE。</p>
+                        </div>
+                        <div class="bg-gray-50 rounded-xl p-4 border border-gray-100 space-y-3">
+                            <div class="flex justify-between"><span class="text-gray-500">訂單編號</span><span class="font-mono font-bold text-gray-800">{{ order.placed['訂單編號'] }}</span></div>
+                            <div v-for="(it, i) in order.placed.items" :key="i" class="flex justify-between text-sm">
+                                <span class="text-gray-700 pr-2">{{ it['品名'] }} <span class="text-gray-400">{{ it['規格'] }}</span> × {{ it['數量'] }}</span>
+                                <span class="text-gray-600 font-medium">{{ HomamaShop.money(it['小計']) }}</span>
+                            </div>
+                            <div class="border-t border-dashed border-gray-300"></div>
+                            <div class="flex justify-between items-center"><span class="font-bold text-gray-600">應付金額</span><span class="font-bold text-xl text-primary font-mono">{{ HomamaShop.money(order.placed['應收金額']) }}</span></div>
+                        </div>
+                        <p class="text-sm text-gray-500 mt-4">這支手機會記住這張訂單，之後點右上角的 <b>我的訂單</b> 就能查看。</p>
+                    </div>
+
+                    <div v-else class="flex-1 overflow-y-auto p-6 bg-white">
                         <div class="mb-8">
                             <h3 class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-3 ml-1">購物清單</h3>
                             <div class="bg-gray-50 rounded-xl p-4 space-y-4 border border-gray-100">
@@ -335,11 +362,63 @@
                             <div><label class="block text-sm font-medium text-gray-700 mb-1">取貨地址 / 備註</label><textarea v-model="customer.address" rows="3" class="w-full px-4 py-3 rounded-lg bg-gray-50 border border-gray-200 focus:bg-white focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all placeholder-gray-400"></textarea></div>
                         </div>
                     </div>
-                    <div class="p-4 border-t border-gray-100 bg-gray-50 rounded-b-2xl sm:rounded-b-2xl">
-                        <button @click="submitOrder" :disabled="!isFormValid || cartTotalCount === 0" class="w-full py-3.5 rounded-xl font-bold text-white shadow-lg transition-all flex items-center justify-center space-x-2" :class="(isFormValid && cartTotalCount > 0) ? 'bg-[#06c755] hover:bg-[#05b34c] active:scale-[0.98]' : 'bg-gray-300 cursor-not-allowed grayscale'">
-                            <svg v-if="isFormValid && cartTotalCount > 0" xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" viewBox="0 0 16 16"><path d="M8 0c4.411 0 8 3.589 8 8s-3.589 8-8 8-8-3.589-8-8 3.589-8 8-8m0 1c-3.866 0-7 3.134-7 7 0 3.866 3.134 7 7 7 3.866 0 7-3.134 7-7 0-3.866-3.134-7-7-7m5.029 4.526a.47.47 0 0 0 .092-.271.43.43 0 0 0-.219-.367.96.96 0 0 0-.08-.051c-.079-.044-.224-.123-.429-.234-.411-.222-1.047-.557-1.921-1.004C9.563 3.1 8.358 2.502 8 2.5c-.358.002-1.562.6-2.472 1.099-.874.447-1.51.782-1.921 1.004-.205.111-.35.19-.429.234a.97.97 0 0 0-.08.051.43.43 0 0 0-.219.367.47.47 0 0 0 .092.271c.088.132.302.404.707 1.054.404.647 1.066 1.704 1.764 2.82l.006.01c.732 1.171 1.503 2.404 1.536 2.46a.58.58 0 0 0 .97 0c.033-.056.804-1.289 1.536-2.46l.006-.01c.698-1.116 1.36-2.173 1.764-2.82.405-.65.619-.922.707-1.054"/></svg>
-                            <span>{{ cartTotalCount > 0 ? '使用 LINE 傳送訂單' : '購物車是空的' }}</span>
+                    <div v-if="order.placed" class="p-4 border-t border-gray-100 bg-gray-50 rounded-b-2xl space-y-2">
+                        <button @click="finishOrder" class="w-full py-3.5 rounded-xl font-bold text-white bg-primary hover:bg-primary-dark active:scale-[0.98] shadow-lg transition-all">完成</button>
+                        <button @click="lineAfterOrder" class="w-full py-3 rounded-xl font-bold text-[#06c755] border-2 border-[#06c755] bg-white active:scale-[0.98] transition-all">也傳給何媽媽 LINE（可不傳）</button>
+                        <p class="text-xs text-gray-400 text-center">訂單已經送到了，傳 LINE 只是多一個提醒。</p>
+                    </div>
+                    <div v-else class="p-4 border-t border-gray-100 bg-gray-50 rounded-b-2xl space-y-2">
+                        <p v-if="order.error" class="text-sm text-red-600 bg-red-50 border border-red-100 rounded-lg p-3 whitespace-pre-line">{{ order.error }}</p>
+                        <button v-if="order.fallback" @click="sendByLine" class="w-full py-3 rounded-xl font-bold text-white bg-[#06c755] active:scale-[0.98] transition-all">改用 LINE 傳訂單給何媽媽</button>
+                        <button @click="submitOrder" :disabled="!isFormValid || cartTotalCount === 0 || order.sending" class="w-full py-3.5 rounded-xl font-bold text-white shadow-lg transition-all" :class="(isFormValid && cartTotalCount > 0 && !order.sending) ? 'bg-primary hover:bg-primary-dark active:scale-[0.98]' : 'bg-gray-300 cursor-not-allowed'">
+                            {{ order.sending ? '送出中，請稍等…' : (cartTotalCount > 0 ? '送出訂單' : '購物車是空的') }}
                         </button>
+                        <p v-if="!order.error" class="text-xs text-gray-400 text-center">送出後訂單會直接到何媽媽這裡。</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 我的訂單：這支手機記住的訂單，點一張向收單程式查最新狀態 -->
+            <div v-if="myOrders.open" class="fixed inset-0 z-[60] flex items-end sm:items-center justify-center">
+                <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" @click="closeMyOrders"></div>
+                <div class="bg-white w-full max-w-md h-[90vh] sm:h-auto sm:max-h-[85vh] sm:rounded-2xl rounded-t-2xl shadow-2xl flex flex-col animate-slide-up relative">
+                    <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between bg-gray-50 sm:rounded-t-2xl">
+                        <button @click="myOrders.view || myOrders.error ? backToOrderList() : closeMyOrders()" class="-ml-2 flex items-center gap-1 px-3 py-2 rounded-full text-primary font-bold hover:bg-orange-50 active:bg-orange-100 transition-colors">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="w-5 h-5"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" /></svg>
+                            <span>{{ myOrders.view || myOrders.error ? '全部訂單' : '回到商品' }}</span>
+                        </button>
+                        <h2 class="text-lg font-bold text-gray-800">我的訂單</h2>
+                    </div>
+                    <div class="flex-1 overflow-y-auto p-6">
+                        <div v-if="myOrders.loading" class="text-center text-gray-500 py-10">正在查詢訂單…</div>
+                        <p v-else-if="myOrders.error" class="text-sm text-red-600 bg-red-50 border border-red-100 rounded-lg p-3">{{ myOrders.error }}</p>
+                        <div v-else-if="myOrders.view" class="space-y-3">
+                            <div class="flex justify-between"><span class="text-gray-500">訂單編號</span><span class="font-mono font-bold text-gray-800">{{ myOrders.view['訂單編號'] }}</span></div>
+                            <div class="flex justify-between"><span class="text-gray-500">下單時間</span><span class="text-gray-800">{{ myOrders.view['下單時間'] }}</span></div>
+                            <div class="flex justify-between"><span class="text-gray-500">狀態</span><span class="font-bold" :class="myOrders.view['訂單狀態'] === '已取消' ? 'text-red-600' : 'text-gray-800'">{{ HomamaShop.orderStatus(myOrders.view) }}</span></div>
+                            <div class="bg-gray-50 rounded-xl p-4 border border-gray-100 space-y-3">
+                                <div v-for="(it, i) in myOrders.view.items" :key="i" class="flex justify-between text-sm">
+                                    <span class="text-gray-700 pr-2">{{ it['品名'] }} <span class="text-gray-400">{{ it['規格'] }}</span> × {{ it['數量'] }}</span>
+                                    <span class="text-gray-600 font-medium">{{ HomamaShop.money(it['小計']) }}</span>
+                                </div>
+                                <div v-if="myOrders.view['調整金額']" class="flex justify-between text-sm">
+                                    <span class="text-gray-700">調整：{{ myOrders.view['調整說明'] }}</span>
+                                    <span class="text-gray-600 font-medium">{{ HomamaShop.money(myOrders.view['調整金額']) }}</span>
+                                </div>
+                                <div class="border-t border-dashed border-gray-300"></div>
+                                <div class="flex justify-between items-center"><span class="font-bold text-gray-600">應付金額</span><span class="font-bold text-xl text-primary font-mono">{{ HomamaShop.money(myOrders.view['應收金額']) }}</span></div>
+                            </div>
+                        </div>
+                        <div v-else>
+                            <p v-if="!savedOrders.length" class="text-gray-500 text-center py-8">這支手機還沒有下過訂單。</p>
+                            <button v-for="o in savedOrders" :key="o.no" @click="showOrder(o)" class="w-full flex justify-between items-center p-4 mb-3 rounded-xl border border-gray-200 bg-white active:bg-gray-50 text-left">
+                                <span><span class="block font-mono font-bold text-gray-800">{{ o.no }}</span><span class="text-xs text-gray-400">{{ o.time }}</span></span>
+                                <span class="font-bold text-primary">{{ o.total != null ? HomamaShop.money(o.total) : '查看' }}</span>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="p-4 border-t border-gray-100 bg-gray-50 rounded-b-2xl">
+                        <button @click="askMama" class="w-full py-3 rounded-xl font-bold text-[#06c755] border-2 border-[#06c755] bg-white active:scale-[0.98] transition-all">找不到訂單？傳 LINE 問何媽媽</button>
                     </div>
                 </div>
             </div>
@@ -473,6 +552,9 @@
         // 新版讀 apps/public-api（何媽媽前台讀取接口），資料來自後台的「前台資料」。
         const API_URL = "https://script.google.com/macros/s/AKfycbyl_cG6TrIDoAg4OoTz_-bsiVxxhp4R7IQ8e5s2Okw_ZK_9lJ_fJhDu5g309sA_U4t_/exec";
         const CART_KEY = "homama-cart-v1";
+        // 收單程式 apps/order-intake：POST 送訂單、GET ?order=&code= 查單。規則見它的 README。
+        const ORDER_URL = "https://script.google.com/macros/s/AKfycbxOyx58F5b6gCeck-AbrZ3rKWdfXkcmZRJYAuKnpAz4Ya-jm747C9Oo-kSELmM9KlotAg/exec";
+        const ORDERS_KEY = "homama-orders-v1";
 
         // 欄位：前台接口回傳中文欄位，shop.js 的 HomamaShop.mapProducts / mapSettings
         // 把它們轉成這頁用的 id、name、price、image… 和 brand_logo、bulletin_text…
@@ -564,6 +646,9 @@
                 // 結帳頁也一樣：手機返回鍵回到商品頁
                 const openCheckout = () => {
                     if (isCheckoutModalOpen.value) return;
+                    order.placed = null;
+                    order.error = '';
+                    order.fallback = false;
                     isCheckoutModalOpen.value = true;
                     history.pushState({ checkout: true }, '');
                 };
@@ -573,6 +658,7 @@
                 };
                 window.addEventListener('popstate', () => {
                     isCheckoutModalOpen.value = false;
+                    myOrders.open = false;
                     if (lightbox.isOpen) closeLightbox();
                     if (sheetItem.value) hideSheet();
                 });
@@ -593,6 +679,12 @@
 
                 onMounted(() => {
                     fetchMenuData();
+                    // LINE 裡的查單連結：直接打開那張訂單，查得到才記到這支手機（showOrder 裡記）
+                    const link = HomamaShop.readOrderLink(location.search);
+                    if (link) {
+                        openMyOrders();
+                        showOrder(link);
+                    }
                 });
 
                 // Computed: Logo Display Helper (Fixing the missing logo issue)
@@ -756,13 +848,115 @@
                 const inquirePrice = (name) => alert(`請直接聯絡我們詢問「${name}」的最新價格！`);
                 const formatPrice = (price) => price.toLocaleString();
 
-                const submitOrder = () => {
+                // ===== 下單 =====
+                const order = reactive({ sending: false, error: '', fallback: false, placed: null, requestId: '' });
+                const newRequestId = () => (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(16).slice(2);
+                // 購物車或資料改了就是另一張訂單；沒改而重按（網路不穩時）用同一個編號，收單程式不會重複存。
+                watch([cart, customer], () => { if (!order.sending) order.requestId = ''; }, { deep: true });
+
+                const loadSavedOrders = () => {
+                    try {
+                        const v = JSON.parse(localStorage.getItem(ORDERS_KEY) || '[]');
+                        return Array.isArray(v) ? v.filter(o => o && o.no && o.code) : [];
+                    } catch (e) { return []; }
+                };
+                const savedOrders = ref(loadSavedOrders());
+                const saveOrder = (rec) => {
+                    savedOrders.value = HomamaShop.rememberOrder(savedOrders.value, rec);
+                    try { localStorage.setItem(ORDERS_KEY, JSON.stringify(savedOrders.value)); } catch (e) { /* 存不了就只在這次看得到 */ }
+                };
+
+                const submitOrder = async () => {
+                    if (!isFormValid.value || order.sending || cartTotalCount.value === 0) return;
+                    order.sending = true;
+                    order.error = '';
+                    order.fallback = false;
+                    if (!order.requestId) order.requestId = newRequestId();
+                    try {
+                        const ctrl = new AbortController();
+                        const timer = setTimeout(() => ctrl.abort(), 45000);
+                        // 不設 Content-Type（預設 text/plain），瀏覽器就不會先送 CORS 預檢
+                        const res = await fetch(ORDER_URL, { method: 'POST', body: JSON.stringify(HomamaShop.orderBody(customer, cart, order.requestId)), signal: ctrl.signal });
+                        clearTimeout(timer);
+                        const data = await res.json();
+                        if (data.status === 'ok') {
+                            const o = data.order;
+                            saveOrder({ no: o['訂單編號'], code: o['查詢碼'], time: o['下單時間'], total: o['應收金額'] });
+                            order.placed = { ...o, name: customer.name.trim() };
+                            Object.keys(cart).forEach(id => { delete cart[id]; });
+                            order.requestId = '';
+                        } else if (data.status === 'invalid') {
+                            order.error = (data.errors || []).join('\n');
+                        } else if (data.status === 'unavailable') {
+                            const names = (data.ids || []).map(id => (rawMenuData.value.find(p => p.id === id) || { name: id }).name);
+                            (data.ids || []).forEach(id => { delete cart[id]; });
+                            order.error = `這些商品剛剛賣完或調整了，已經從購物車拿掉：${names.join('、')}。請確認後再按一次送出。`;
+                        } else if (data.status === 'closed') {
+                            order.error = '網站下單還沒開放，請先用 LINE 傳訂單給何媽媽。';
+                            order.fallback = true;
+                        } else {
+                            order.error = data.message || '訂單沒有送出，請稍後再試。';
+                            order.fallback = true;
+                        }
+                    } catch (e) {
+                        order.error = '網路不穩，訂單可能沒有送出。請再按一次「送出訂單」（不會重複下單），或改用 LINE 傳給何媽媽。';
+                        order.fallback = true;
+                    } finally {
+                        order.sending = false;
+                    }
+                };
+
+                const openLine = (text) => window.open(`https://line.me/R/msg/text/?${encodeURIComponent(text)}`, '_blank');
+                // 網站收不到單時的備用：把整張訂單寫成 LINE 訊息（和舊網站一樣）
+                const sendByLine = () => {
                     if (!isFormValid.value) return;
                     const date = new Date().toLocaleDateString();
                     let itemsText = cartDetails.value.map((item, index) => `${index + 1}. ${item.name} [${[item.spec, item.portion].filter(Boolean).join(' ')}] x ${item.qty} = $${item.subtotal}`).join('\n');
-                    const message = `【團購訂單 ${date}】\n-------------------\n訂購人：${customer.name}\n電話：${customer.phone}\n取貨/備註：${customer.address || '無'}\n-------------------\n訂購明細：\n${itemsText}\n-------------------\n總金額：$${formatPrice(cartTotalPrice.value)}`;
-                    window.open(`https://line.me/R/msg/text/?${encodeURIComponent(message)}`, '_blank');
+                    openLine(`【團購訂單 ${date}】\n-------------------\n訂購人：${customer.name}\n電話：${customer.phone}\n取貨/備註：${customer.address || '無'}\n-------------------\n訂購明細：\n${itemsText}\n-------------------\n總金額：$${formatPrice(cartTotalPrice.value)}`);
                 };
+                const lineAfterOrder = () => {
+                    const o = order.placed;
+                    openLine(HomamaShop.lineOrderText(o, o.name, HomamaShop.orderLink(location.href, o['訂單編號'], o['查詢碼'])));
+                };
+                const finishOrder = () => {
+                    closeCheckout();
+                    goHome();
+                };
+
+                // ===== 我的訂單 =====
+                const myOrders = reactive({ open: false, view: null, loading: false, error: '' });
+                const backToOrderList = () => { myOrders.view = null; myOrders.error = ''; };
+                const openMyOrders = () => {
+                    if (myOrders.open) return;
+                    backToOrderList();
+                    myOrders.open = true;
+                    history.pushState({ orders: true }, '');
+                };
+                const closeMyOrders = () => {
+                    if (history.state && history.state.orders) history.back();
+                    else myOrders.open = false;
+                };
+                const showOrder = async (rec) => {
+                    myOrders.loading = true;
+                    backToOrderList();
+                    try {
+                        const res = await fetch(`${ORDER_URL}?order=${encodeURIComponent(rec.no)}&code=${encodeURIComponent(rec.code)}`);
+                        const data = await res.json();
+                        if (data.status === 'ok') {
+                            myOrders.view = data.order;
+                            saveOrder({ no: rec.no, code: rec.code, time: data.order['下單時間'], total: data.order['應收金額'] });
+                        } else if (data.status === 'not_found') {
+                            myOrders.error = '查不到這張訂單，請按下面的按鈕傳 LINE 問何媽媽。';
+                        } else {
+                            myOrders.error = data.message || '暫時查不到訂單，請稍後再試。';
+                        }
+                    } catch (e) {
+                        myOrders.error = '網路不穩，請稍後再試。';
+                    } finally {
+                        myOrders.loading = false;
+                    }
+                };
+                const askMama = () => openLine('何媽媽您好，我想問我的訂單：');
 
                 provide('shop', { cart, openSheet, getProductImage, formatPrice, increaseQty, decreaseQty, inquirePrice });
 
@@ -797,6 +991,18 @@
                     scrollToSubCategory,
                     scrollToCartOrOpenModal,
                     submitOrder,
+                    order,
+                    sendByLine,
+                    lineAfterOrder,
+                    finishOrder,
+                    savedOrders,
+                    myOrders,
+                    openMyOrders,
+                    closeMyOrders,
+                    backToOrderList,
+                    showOrder,
+                    askMama,
+                    HomamaShop,
                     displayLogo,
                     searchQuery,
                     searchResults,

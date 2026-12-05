@@ -70,8 +70,56 @@
         return out;
     }
 
+    // ===== 下單（送到 apps/order-intake 收單程式）=====
+
+    // 送出的內容：只有商品編號和數量，價格由收單程式從營業機密重新取。
+    function orderBody(customer, cart, requestId) {
+        return {
+            requestId: requestId,
+            name: text(customer.name), phone: text(customer.phone), address: text(customer.address),
+            items: Object.keys(cart).map(function (id) { return { id: id, qty: cart[id] }; })
+        };
+    }
+
+    // 這支手機記住的訂單：最新的在前面，同一張只留一筆，最多 20 筆。
+    var MAX_SAVED_ORDERS = 20;
+    function rememberOrder(list, rec) {
+        var rest = (Array.isArray(list) ? list : []).filter(function (r) {
+            return r && typeof r === 'object' && r.no && r.code && r.no !== rec.no;
+        });
+        return [rec].concat(rest).slice(0, MAX_SAVED_ORDERS);
+    }
+
+    // 查單連結：這一頁的網址加上 ?order=…&code=…（原本的查詢參數和 # 拿掉）。
+    function orderLink(pageUrl, no, code) {
+        return String(pageUrl).split(/[?#]/)[0] + '?order=' + encodeURIComponent(no) + '&code=' + encodeURIComponent(code);
+    }
+    function readOrderLink(search) {
+        var p = {};
+        String(search || '').replace(/^\?/, '').split('&').forEach(function (kv) {
+            var i = kv.indexOf('=');
+            if (i > 0) p[kv.slice(0, i)] = decodeURIComponent(kv.slice(i + 1).replace(/\+/g, ' '));
+        });
+        return p.order && p.code ? { no: p.order, code: p.code } : null;
+    }
+
+    function orderStatus(o) {
+        if (o['訂單狀態'] === '已取消') return '已取消';
+        return [o['送貨狀態'], o['收款狀態']].filter(Boolean).join('・');
+    }
+
+    function money(n) { return '$' + String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+
+    // 選用的 LINE 訊息：訂單已經存好，這則只是讓何媽媽多一個提醒。
+    function lineOrderText(order, name, link) {
+        return '何媽媽您好，我在網站下了訂單\n訂購人：' + name + '\n訂單編號：' + order['訂單編號'] +
+            '\n應付金額：' + money(order['應收金額']) + '\n查看訂單：' + link;
+    }
+
     root.HomamaShop = {
         mapProduct: mapProduct, mapProducts: mapProducts, mapSettings: mapSettings,
-        canBuy: canBuy, restoreCart: restoreCart, MAX_QTY: MAX_QTY
+        canBuy: canBuy, restoreCart: restoreCart, MAX_QTY: MAX_QTY,
+        orderBody: orderBody, rememberOrder: rememberOrder, orderLink: orderLink, readOrderLink: readOrderLink,
+        orderStatus: orderStatus, money: money, lineOrderText: lineOrderText
     };
 })(typeof window !== 'undefined' ? window : globalThis);
