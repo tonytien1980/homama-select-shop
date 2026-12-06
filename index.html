@@ -3,37 +3,37 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    
-    <!-- 
+
+    <!--
         =======================================================================
         ★ 設定區 1：網頁標題與社群分享 (SEO & Social Sharing)
         說明：這裡的設定決定了網址貼到 LINE 或 Facebook 時顯示的樣子。
         注意：因為 LINE 爬蟲看不懂 JavaScript，這些資訊必須寫死在這裡。
         =======================================================================
     -->
-    
+
     <!-- 1. 瀏覽器標籤頁顯示的名稱 (建議修改) -->
     <title>團購選物店</title>
-    
+
     <!-- 2. 給搜尋引擎看的簡短描述 -->
     <meta name="description" content="嚴選在地食材，餐桌美味直送！">
-    
+
     <!-- 3. Open Graph 設定 (給 LINE/FB 看的名片) -->
     <meta property="og:type" content="website">
-    
+
     <!-- ★★★ 請修改：填入您 GitHub Pages 的完整網址 (例如 https://user.github.io/shop/) -->
     <meta property="og:url" content="https://tonytien1980.github.io/homama-select-shop/">
-    
+
     <!-- ★★★ 請修改：分享時顯示的大標題 -->
     <meta property="og:title" content="何媽媽團購選物 - 餐桌美味花樣送">
-    
+
     <!-- ★★★ 請修改：分享時的小標題描述 -->
     <meta property="og:description" content="趕快來看看有哪些好吃的！">
-    
+
     <!-- ★★★ 請修改：分享時的縮圖 (建議尺寸 1200x630，必須是圖片直連網址) -->
     <meta property="og:image" content="https://i.ibb.co/nsp0pX5B/oglogo.webp">
 
-    <!-- 
+    <!--
         =======================================================================
         ★ 樣式庫載入 (Tailwind CSS)
         說明：負責網頁的美觀與排版，請勿更動。
@@ -70,6 +70,9 @@
     <!-- Vue 3 核心框架 -->
     <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
 
+    <!-- 新前台的資料轉換和購物車規則 -->
+    <script src="shop.js"></script>
+
     <!-- 自定義 CSS -->
     <style>
         .no-scrollbar::-webkit-scrollbar { display: none; }
@@ -82,13 +85,14 @@
         @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
         /* 燈箱背景遮罩 */
         .lightbox-backdrop { background-color: rgba(0, 0, 0, 0.95); }
+        .safe-bottom { padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
     </style>
 </head>
 <body class="bg-gray-50 text-gray-800 pb-24 font-sans antialiased">
 
     <div id="app" class="flex flex-col min-h-screen">
-        
-        <!-- 
+
+        <!--
             =============================================
             Loading 畫面 (讀取中顯示)
             =============================================
@@ -99,7 +103,7 @@
         </div>
 
         <div v-else class="flex-grow">
-            <!-- 
+            <!--
                 =============================================
                 Sticky Header (固定在頂部的導航列)
                 包含：Logo/返回鍵、搜尋框、購物車
@@ -107,7 +111,7 @@
             -->
             <header class="fixed top-0 left-0 right-0 z-40 bg-white shadow-sm transition-all duration-300">
                 <div class="flex items-center justify-between px-3 py-2 h-14 gap-2">
-                    
+
                     <!-- 左側按鈕 -->
                     <button @click="goHome" class="flex-shrink-0 w-10 h-10 flex items-center justify-center text-gray-600 hover:text-primary active:bg-gray-100 rounded-full transition-colors">
                         <!-- 在首頁顯示房子 Icon，在內頁顯示返回箭頭 -->
@@ -118,7 +122,7 @@
                             <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
                         </svg>
                     </button>
-                    
+
                     <!-- 中間搜尋框 -->
                     <div class="flex-1 relative group">
                         <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
@@ -126,9 +130,9 @@
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                             </svg>
                         </div>
-                        <input 
-                            v-model="searchQuery" 
-                            type="text" 
+                        <input
+                            v-model="searchQuery"
+                            type="text"
                             class="w-full pl-9 pr-4 py-2 rounded-full bg-gray-100 border-none focus:ring-2 focus:ring-primary/50 focus:bg-white text-sm outline-none transition-all placeholder-gray-400"
                             placeholder="搜尋商品..."
                         >
@@ -139,7 +143,12 @@
                             </svg>
                         </button>
                     </div>
-                    
+
+                    <!-- 我的訂單：這支手機下過單才顯示 -->
+                    <button v-if="savedOrders.length" @click="openMyOrders" aria-label="我的訂單" class="flex-shrink-0 w-10 h-10 flex items-center justify-center text-gray-600 hover:text-primary active:bg-gray-100 rounded-full transition-colors">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-7 h-7"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 002.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 00-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 00.75-.75 2.25 2.25 0 00-.1-.664m-5.8 0A2.251 2.251 0 0113.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m0 0H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V9.375c0-.621-.504-1.125-1.125-1.125H8.25z" /></svg>
+                    </button>
+
                     <!-- 右側購物車 -->
                     <div class="relative cursor-pointer flex-shrink-0 w-10 h-10 flex items-center justify-center text-gray-600 hover:text-primary active:bg-gray-100 rounded-full transition-colors" @click="scrollToCartOrOpenModal">
                         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-7 h-7">
@@ -155,23 +164,23 @@
                 </div>
             </header>
 
-            <!-- 
+            <!--
                 =============================================
                 主內容顯示區
                 =============================================
             -->
             <main class="pt-16 px-4 max-w-2xl mx-auto min-h-[calc(100vh-80px)]">
-                
+
                 <!-- 情況一：首頁 (沒有選分類，也沒有搜尋) -->
                 <div v-if="!currentCategory && !searchQuery" class="animate-fade-in pb-4">
-                    
+
                     <!-- 品牌 Logo -->
                     <div class="flex flex-col items-center justify-center pt-6 pb-4">
                         <div class="w-48 h-48 bg-white rounded-3xl shadow-md p-1.5 border border-orange-100 flex items-center justify-center overflow-hidden mb-4 relative group">
                             <!-- 這裡會讀取 Google Sheet 設定，若無則顯示通用圖片 -->
-                            <img 
-                                :src="displayLogo" 
-                                alt="Logo" 
+                            <img
+                                :src="displayLogo"
+                                alt="Logo"
                                 class="w-full h-full object-cover rounded-2xl"
                                 onerror="this.onerror=null; this.src='https://placehold.co/400x400/f97316/ffffff?text=SHOP&font=roboto';"
                             >
@@ -193,13 +202,13 @@
                                 <path d="M10.5 8.25a.75.75 0 01.75.75v3.75a.75.75 0 01-1.5 0V9a.75.75 0 01.75-.75z" />
                             </svg>
                         </div>
-                        <div class="text-bulletin-text text-sm font-medium leading-relaxed tracking-wide" v-html="siteSettings.bulletin_text"></div>
+                        <div class="text-bulletin-text text-sm font-medium leading-relaxed tracking-wide whitespace-pre-line">{{ siteSettings.bulletin_text }}</div>
                     </div>
 
                     <!-- 大類別卡片列表 -->
                     <div class="grid grid-cols-2 gap-4">
-                        <div 
-                            v-for="cat in allCategories" 
+                        <div
+                            v-for="cat in allCategories"
                             :key="cat"
                             @click="selectCategory(cat)"
                             class="rounded-2xl shadow-sm border border-gray-100 cursor-pointer active:scale-95 transition-all hover:shadow-md group relative overflow-hidden aspect-[4/3]"
@@ -235,55 +244,20 @@
                         <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
                         "{{ searchQuery }}" 的搜尋結果
                     </h3>
-                    
+
                     <div v-if="searchResults.length === 0" class="flex flex-col items-center justify-center py-12 text-gray-400">
                         <svg xmlns="http://www.w3.org/2000/svg" class="h-16 w-16 mb-2 text-gray-300" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
                         <p>找不到相關商品，換個關鍵字試試？</p>
                     </div>
 
                     <div v-else class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div v-for="item in searchResults" :key="item.id" class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden flex flex-row sm:flex-col h-32 sm:h-auto group">
-                            <div 
-                                class="relative w-32 sm:w-full sm:h-48 bg-gray-200 shrink-0 cursor-pointer"
-                                @click="item.image ? openLightbox(item) : null"
-                            >
-                                <img :src="getProductImage(item)" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" loading="lazy">
-                                <div v-if="item.brand" class="absolute top-1 left-1 bg-black/60 backdrop-blur-sm text-white text-[10px] px-2 py-0.5 rounded shadow-sm">{{ item.brand }}</div>
-                                <!-- 多圖提示 -->
-                                <div v-if="item.images_more1" class="absolute bottom-1 right-1 bg-black/50 text-white p-1 rounded-full">
-                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-3 h-3"><path fill-rule="evenodd" d="M1 5.25A2.25 2.25 0 013.25 3h13.5A2.25 2.25 0 0119 5.25v9.5A2.25 2.25 0 0116.75 17H3.25A2.25 2.25 0 011 14.75v-9.5zm1.5 5.81v3.69c0 .414.336.75.75.75h13.5a.75.75 0 00.75-.75v-2.69l-2.22-2.219a.75.75 0 00-1.06 0l-1.91 1.909-4.72-4.719a.75.75 0 00-1.06 0L1.5 11.06zm9.75-3.25a.75.75 0 100-1.5.75.75 0 000 1.5z" clip-rule="evenodd" /></svg>
-                                </div>
-                            </div>
-                            <div class="p-3 flex-1 flex flex-col justify-between">
-                                <div>
-                                    <h4 class="font-bold text-gray-900 text-base leading-tight mb-1 line-clamp-2">{{ item.name }}</h4>
-                                    <p class="text-xs text-gray-500 line-clamp-1">{{ item.spec }}</p>
-                                </div>
-                                <div class="flex items-center justify-between mt-2">
-                                    <div class="text-primary font-bold text-lg">
-                                        <span v-if="item.price > 0">${{ item.price }}</span>
-                                        <span v-else class="text-sm text-red-500 font-medium bg-red-50 px-2 py-0.5 rounded">時價</span>
-                                    </div>
-                                    <div v-if="item.price > 0">
-                                        <div v-if="cart[item.id]" class="flex items-center bg-gray-100 rounded-lg h-8 shadow-inner">
-                                            <button @click="decreaseQty(item)" class="w-8 h-full flex items-center justify-center text-gray-600 hover:text-red-500 active:bg-gray-200 rounded-l-lg transition-colors"><svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M3 10a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1z" clip-rule="evenodd" /></svg></button>
-                                            <span class="min-w-[1.5rem] text-center font-bold text-sm text-gray-800">{{ cart[item.id] }}</span>
-                                            <button @click="increaseQty(item)" class="w-8 h-full flex items-center justify-center text-primary hover:text-primary-dark active:bg-gray-200 rounded-r-lg transition-colors"><svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clip-rule="evenodd" /></svg></button>
-                                        </div>
-                                        <button v-else @click="increaseQty(item)" class="bg-primary hover:bg-primary-dark text-white w-8 h-8 rounded-full flex items-center justify-center shadow-md shadow-orange-200 transition-all active:scale-95"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-5 h-5"><path d="M10.75 4.75a.75.75 0 00-1.5 0v4.5h-4.5a.75.75 0 000 1.5h4.5v4.5a.75.75 0 001.5 0v-4.5h4.5a.75.75 0 000-1.5h-4.5v-4.5z" /></svg></button>
-                                    </div>
-                                    <div v-else>
-                                        <button @click="inquirePrice(item.name)" class="text-xs text-primary border border-primary px-3 py-1 rounded-full hover:bg-primary hover:text-white transition-colors">詢價</button>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
+                        <product-card v-for="item in searchResults" :key="item.id" :item="item"></product-card>
                     </div>
                     <div class="h-16"></div>
                 </div>
 
                 <!-- 情況三：分類頁面 (有選分類 且 沒有搜尋) -->
-                <div v-else class="animate-fade-in pt-12"> 
+                <div v-else class="animate-fade-in pt-12">
                     <div v-for="subName in subCategories" :key="subName" :id="'sub-' + subName" class="mb-8 scroll-mt-36">
                         <h3 class="text-lg font-bold text-gray-700 mb-3 flex items-center bg-gray-50/95 backdrop-blur sticky top-[6.5rem] z-10 py-2">
                             <span class="w-1.5 h-6 bg-primary rounded-full mr-2 shadow-sm"></span>
@@ -291,41 +265,7 @@
                         </h3>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <!-- 商品卡片 (與上面相同) -->
-                            <div v-for="item in currentCategoryItems[subName]" :key="item.id" class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden flex flex-row sm:flex-col h-32 sm:h-auto group">
-                                <div 
-                                    class="relative w-32 sm:w-full sm:h-48 bg-gray-200 shrink-0 cursor-pointer"
-                                    @click="item.image ? openLightbox(item) : null"
-                                >
-                                    <img :src="getProductImage(item)" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" loading="lazy">
-                                    <div v-if="item.brand" class="absolute top-1 left-1 bg-black/60 backdrop-blur-sm text-white text-[10px] px-2 py-0.5 rounded shadow-sm">{{ item.brand }}</div>
-                                    <div v-if="item.images_more1" class="absolute bottom-1 right-1 bg-black/50 text-white p-1 rounded-full">
-                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-3 h-3"><path fill-rule="evenodd" d="M1 5.25A2.25 2.25 0 013.25 3h13.5A2.25 2.25 0 0119 5.25v9.5A2.25 2.25 0 0116.75 17H3.25A2.25 2.25 0 011 14.75v-9.5zm1.5 5.81v3.69c0 .414.336.75.75.75h13.5a.75.75 0 00.75-.75v-2.69l-2.22-2.219a.75.75 0 00-1.06 0l-1.91 1.909-4.72-4.719a.75.75 0 00-1.06 0L1.5 11.06zm9.75-3.25a.75.75 0 100-1.5.75.75 0 000 1.5z" clip-rule="evenodd" /></svg>
-                                    </div>
-                                </div>
-                                <div class="p-3 flex-1 flex flex-col justify-between">
-                                    <div>
-                                        <h4 class="font-bold text-gray-900 text-base leading-tight mb-1 line-clamp-2">{{ item.name }}</h4>
-                                        <p class="text-xs text-gray-500 line-clamp-1">{{ item.spec }}</p>
-                                    </div>
-                                    <div class="flex items-center justify-between mt-2">
-                                        <div class="text-primary font-bold text-lg">
-                                            <span v-if="item.price > 0">${{ item.price }}</span>
-                                            <span v-else class="text-sm text-red-500 font-medium bg-red-50 px-2 py-0.5 rounded">時價</span>
-                                        </div>
-                                        <div v-if="item.price > 0">
-                                            <div v-if="cart[item.id]" class="flex items-center bg-gray-100 rounded-lg h-8 shadow-inner">
-                                                <button @click="decreaseQty(item)" class="w-8 h-full flex items-center justify-center text-gray-600 hover:text-red-500 active:bg-gray-200 rounded-l-lg transition-colors"><svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M3 10a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1z" clip-rule="evenodd" /></svg></button>
-                                                <span class="min-w-[1.5rem] text-center font-bold text-sm text-gray-800">{{ cart[item.id] }}</span>
-                                                <button @click="increaseQty(item)" class="w-8 h-full flex items-center justify-center text-primary hover:text-primary-dark active:bg-gray-200 rounded-r-lg transition-colors"><svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clip-rule="evenodd" /></svg></button>
-                                            </div>
-                                            <button v-else @click="increaseQty(item)" class="bg-primary hover:bg-primary-dark text-white w-8 h-8 rounded-full flex items-center justify-center shadow-md shadow-orange-200 transition-all active:scale-95"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-5 h-5"><path d="M10.75 4.75a.75.75 0 00-1.5 0v4.5h-4.5a.75.75 0 000 1.5h4.5v4.5a.75.75 0 001.5 0v-4.5h4.5a.75.75 0 000-1.5h-4.5v-4.5z" /></svg></button>
-                                        </div>
-                                        <div v-else>
-                                            <button @click="inquirePrice(item.name)" class="text-xs text-primary border border-primary px-3 py-1 rounded-full hover:bg-primary hover:text-white transition-colors">詢價</button>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
+                            <product-card v-for="item in currentCategoryItems[subName]" :key="item.id" :item="item"></product-card>
                         </div>
                     </div>
                     <div class="h-16"></div>
@@ -338,17 +278,19 @@
                 <p v-if="siteSettings.brand_name">&copy; {{ siteSettings.brand_name }} All Rights Reserved.</p>
                 <!-- 這一行永遠顯示 -->
                 <p class="mt-1">Designed by 老田</p>
+                <button @click="openMyOrders" class="mt-3 text-primary font-bold underline underline-offset-2">我的訂單</button>
+                <p class="mt-2"><a href="privacy.html" class="underline underline-offset-2">隱私權政策</a></p>
             </footer>
 
             <!-- Float Cart -->
             <transition name="slide-up">
                 <div v-if="cartTotalCount > 0" class="fixed bottom-0 left-0 right-0 z-50 p-4 bg-white/95 backdrop-blur border-t border-gray-200 shadow-[0_-4px_20px_rgba(0,0,0,0.1)] safe-area-bottom">
                     <div class="max-w-2xl mx-auto flex items-center justify-between">
-                        <div class="flex flex-col cursor-pointer" @click="isCheckoutModalOpen = true">
+                        <div class="flex flex-col cursor-pointer" @click="openCheckout">
                             <span class="text-xs text-gray-500 font-medium">購物車內有 <b class="text-gray-800">{{ cartTotalCount }}</b> 件商品</span>
                             <span class="text-2xl font-bold text-gray-900 font-mono tracking-tight">Total: <span class="text-primary">${{ formatPrice(cartTotalPrice) }}</span></span>
                         </div>
-                        <button @click="isCheckoutModalOpen = true" class="bg-gray-900 hover:bg-black text-white px-8 py-3 rounded-xl font-bold shadow-lg shadow-gray-300 active:scale-95 transition-all flex items-center space-x-2">
+                        <button @click="openCheckout" class="bg-gray-900 hover:bg-black text-white px-8 py-3 rounded-xl font-bold shadow-lg shadow-gray-300 active:scale-95 transition-all flex items-center space-x-2">
                             <span>去結帳</span>
                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-5 h-5"><path fill-rule="evenodd" d="M3 10a.75.75 0 01.75-.75h10.638L10.23 5.29a.75.75 0 111.04-1.08l5.5 5.25a.75.75 0 010 1.08l-5.5 5.25a.75.75 0 11-1.04-1.08l4.158-3.96H3.75A.75.75 0 013 10z" clip-rule="evenodd" /></svg>
                         </button>
@@ -358,13 +300,37 @@
 
             <!-- Checkout Modal -->
             <div v-if="isCheckoutModalOpen" class="fixed inset-0 z-[60] flex items-end sm:items-center justify-center pointer-events-none">
-                <div class="absolute inset-0 bg-black/60 backdrop-blur-sm pointer-events-auto transition-opacity duration-300" @click="isCheckoutModalOpen = false"></div>
+                <div class="absolute inset-0 bg-black/60 backdrop-blur-sm pointer-events-auto transition-opacity duration-300" @click="closeCheckout"></div>
                 <div class="bg-white w-full max-w-md h-[90vh] sm:h-auto sm:max-h-[85vh] sm:rounded-2xl rounded-t-2xl shadow-2xl pointer-events-auto flex flex-col animate-slide-up sm:animate-fade-in relative">
                     <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between bg-gray-50 sm:rounded-t-2xl">
-                        <h2 class="text-xl font-bold text-gray-800 flex items-center">訂單確認</h2>
-                        <button @click="isCheckoutModalOpen = false" class="text-gray-400 hover:text-gray-600 p-2 rounded-full hover:bg-gray-200 transition-colors"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-6 h-6"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg></button>
+                        <button @click="order.placed ? finishOrder() : closeCheckout()" class="-ml-2 flex items-center gap-1 px-3 py-2 rounded-full text-primary font-bold hover:bg-orange-50 active:bg-orange-100 transition-colors">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="w-5 h-5"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" /></svg>
+                            <span>{{ order.placed ? '回到首頁' : '繼續選購' }}</span>
+                        </button>
+                        <h2 class="text-lg font-bold text-gray-800">{{ order.placed ? '訂單已送出' : '訂單確認' }}</h2>
                     </div>
-                    <div class="flex-1 overflow-y-auto p-6 bg-white">
+                    <!-- 送出成功 -->
+                    <div v-if="order.placed" class="flex-1 overflow-y-auto p-6 bg-white">
+                        <div class="text-center mb-6">
+                            <div class="mx-auto w-16 h-16 rounded-full bg-green-100 text-green-600 flex items-center justify-center mb-3">
+                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="3" stroke="currentColor" class="w-9 h-9"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" /></svg>
+                            </div>
+                            <p class="text-xl font-bold text-gray-800">訂單已送出！</p>
+                            <p class="text-gray-500 mt-1">何媽媽會收到這張訂單，不用再另外傳 LINE。</p>
+                        </div>
+                        <div class="bg-gray-50 rounded-xl p-4 border border-gray-100 space-y-3">
+                            <div class="flex justify-between"><span class="text-gray-500">訂單編號</span><span class="font-mono font-bold text-gray-800">{{ order.placed['訂單編號'] }}</span></div>
+                            <div v-for="(it, i) in order.placed.items" :key="i" class="flex justify-between text-sm">
+                                <span class="text-gray-700 pr-2">{{ it['品名'] }} <span class="text-gray-400">{{ it['規格'] }}</span> × {{ it['數量'] }}</span>
+                                <span class="text-gray-600 font-medium">{{ HomamaShop.money(it['小計']) }}</span>
+                            </div>
+                            <div class="border-t border-dashed border-gray-300"></div>
+                            <div class="flex justify-between items-center"><span class="font-bold text-gray-600">應付金額</span><span class="font-bold text-xl text-primary font-mono">{{ HomamaShop.money(order.placed['應收金額']) }}</span></div>
+                        </div>
+                        <p class="text-sm text-gray-500 mt-4">這支手機會記住這張訂單，之後點右上角的 <b>我的訂單</b> 就能查看。</p>
+                    </div>
+
+                    <div v-else class="flex-1 overflow-y-auto p-6 bg-white">
                         <div class="mb-8">
                             <h3 class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-3 ml-1">購物清單</h3>
                             <div class="bg-gray-50 rounded-xl p-4 space-y-4 border border-gray-100">
@@ -396,11 +362,123 @@
                             <div><label class="block text-sm font-medium text-gray-700 mb-1">取貨地址 / 備註</label><textarea v-model="customer.address" rows="3" class="w-full px-4 py-3 rounded-lg bg-gray-50 border border-gray-200 focus:bg-white focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all placeholder-gray-400"></textarea></div>
                         </div>
                     </div>
-                    <div class="p-4 border-t border-gray-100 bg-gray-50 rounded-b-2xl sm:rounded-b-2xl">
-                        <button @click="submitOrder" :disabled="!isFormValid || cartTotalCount === 0" class="w-full py-3.5 rounded-xl font-bold text-white shadow-lg transition-all flex items-center justify-center space-x-2" :class="(isFormValid && cartTotalCount > 0) ? 'bg-[#06c755] hover:bg-[#05b34c] active:scale-[0.98]' : 'bg-gray-300 cursor-not-allowed grayscale'">
-                            <svg v-if="isFormValid && cartTotalCount > 0" xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" viewBox="0 0 16 16"><path d="M8 0c4.411 0 8 3.589 8 8s-3.589 8-8 8-8-3.589-8-8 3.589-8 8-8m0 1c-3.866 0-7 3.134-7 7 0 3.866 3.134 7 7 7 3.866 0 7-3.134 7-7 0-3.866-3.134-7-7-7m5.029 4.526a.47.47 0 0 0 .092-.271.43.43 0 0 0-.219-.367.96.96 0 0 0-.08-.051c-.079-.044-.224-.123-.429-.234-.411-.222-1.047-.557-1.921-1.004C9.563 3.1 8.358 2.502 8 2.5c-.358.002-1.562.6-2.472 1.099-.874.447-1.51.782-1.921 1.004-.205.111-.35.19-.429.234a.97.97 0 0 0-.08.051.43.43 0 0 0-.219.367.47.47 0 0 0 .092.271c.088.132.302.404.707 1.054.404.647 1.066 1.704 1.764 2.82l.006.01c.732 1.171 1.503 2.404 1.536 2.46a.58.58 0 0 0 .97 0c.033-.056.804-1.289 1.536-2.46l.006-.01c.698-1.116 1.36-2.173 1.764-2.82.405-.65.619-.922.707-1.054"/></svg>
-                            <span>{{ cartTotalCount > 0 ? '使用 LINE 傳送訂單' : '購物車是空的' }}</span>
+                    <div v-if="order.placed" class="p-4 border-t border-gray-100 bg-gray-50 rounded-b-2xl space-y-2">
+                        <button @click="finishOrder" class="w-full py-3.5 rounded-xl font-bold text-white bg-primary hover:bg-primary-dark active:scale-[0.98] shadow-lg transition-all">完成</button>
+                        <button @click="lineAfterOrder" class="w-full py-3 rounded-xl font-bold text-[#06c755] border-2 border-[#06c755] bg-white active:scale-[0.98] transition-all">也傳給何媽媽 LINE（可不傳）</button>
+                        <p class="text-xs text-gray-400 text-center">訂單已經送到了，傳 LINE 只是多一個提醒。</p>
+                    </div>
+                    <div v-else class="p-4 border-t border-gray-100 bg-gray-50 rounded-b-2xl space-y-2">
+                        <p v-if="order.error" class="text-sm text-red-600 bg-red-50 border border-red-100 rounded-lg p-3 whitespace-pre-line">{{ order.error }}</p>
+                        <button v-if="order.fallback" @click="sendByLine" class="w-full py-3 rounded-xl font-bold text-white bg-[#06c755] active:scale-[0.98] transition-all">改用 LINE 傳訂單給何媽媽</button>
+                        <button @click="submitOrder" :disabled="!isFormValid || cartTotalCount === 0 || order.sending" class="w-full py-3.5 rounded-xl font-bold text-white shadow-lg transition-all" :class="(isFormValid && cartTotalCount > 0 && !order.sending) ? 'bg-primary hover:bg-primary-dark active:scale-[0.98]' : 'bg-gray-300 cursor-not-allowed'">
+                            {{ order.sending ? '送出中，請稍等…' : (cartTotalCount > 0 ? '送出訂單' : '購物車是空的') }}
                         </button>
+                        <p v-if="!order.error" class="text-xs text-gray-400 text-center">送出後訂單會直接到何媽媽這裡。</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 我的訂單：這支手機記住的訂單，點一張向收單程式查最新狀態 -->
+            <div v-if="myOrders.open" class="fixed inset-0 z-[60] flex items-end sm:items-center justify-center">
+                <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" @click="closeMyOrders"></div>
+                <div class="bg-white w-full max-w-md h-[90vh] sm:h-auto sm:max-h-[85vh] sm:rounded-2xl rounded-t-2xl shadow-2xl flex flex-col animate-slide-up relative">
+                    <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between bg-gray-50 sm:rounded-t-2xl">
+                        <button @click="myOrders.view || myOrders.error ? backToOrderList() : closeMyOrders()" class="-ml-2 flex items-center gap-1 px-3 py-2 rounded-full text-primary font-bold hover:bg-orange-50 active:bg-orange-100 transition-colors">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="w-5 h-5"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" /></svg>
+                            <span>{{ myOrders.view || myOrders.error ? '全部訂單' : '回到商品' }}</span>
+                        </button>
+                        <h2 class="text-lg font-bold text-gray-800">我的訂單</h2>
+                    </div>
+                    <div class="flex-1 overflow-y-auto p-6">
+                        <div v-if="myOrders.loading" class="text-center text-gray-500 py-10">正在查詢訂單…</div>
+                        <p v-else-if="myOrders.error" class="text-sm text-red-600 bg-red-50 border border-red-100 rounded-lg p-3">{{ myOrders.error }}</p>
+                        <div v-else-if="myOrders.view" class="space-y-3">
+                            <div class="flex justify-between"><span class="text-gray-500">訂單編號</span><span class="font-mono font-bold text-gray-800">{{ myOrders.view['訂單編號'] }}</span></div>
+                            <div class="flex justify-between"><span class="text-gray-500">下單時間</span><span class="text-gray-800">{{ myOrders.view['下單時間'] }}</span></div>
+                            <div class="flex justify-between"><span class="text-gray-500">狀態</span><span class="font-bold" :class="myOrders.view['訂單狀態'] === '已取消' ? 'text-red-600' : 'text-gray-800'">{{ HomamaShop.orderStatus(myOrders.view) }}</span></div>
+                            <div class="bg-gray-50 rounded-xl p-4 border border-gray-100 space-y-3">
+                                <div v-for="(it, i) in myOrders.view.items" :key="i" class="flex justify-between text-sm">
+                                    <span class="text-gray-700 pr-2">{{ it['品名'] }} <span class="text-gray-400">{{ it['規格'] }}</span> × {{ it['數量'] }}</span>
+                                    <span class="text-gray-600 font-medium">{{ HomamaShop.money(it['小計']) }}</span>
+                                </div>
+                                <div v-if="myOrders.view['調整金額']" class="flex justify-between text-sm">
+                                    <span class="text-gray-700">調整：{{ myOrders.view['調整說明'] }}</span>
+                                    <span class="text-gray-600 font-medium">{{ HomamaShop.money(myOrders.view['調整金額']) }}</span>
+                                </div>
+                                <div class="border-t border-dashed border-gray-300"></div>
+                                <div class="flex justify-between items-center"><span class="font-bold text-gray-600">應付金額</span><span class="font-bold text-xl text-primary font-mono">{{ HomamaShop.money(myOrders.view['應收金額']) }}</span></div>
+                            </div>
+                        </div>
+                        <div v-else>
+                            <p v-if="!savedOrders.length" class="text-gray-500 text-center py-8">這支手機還沒有下過訂單。</p>
+                            <button v-for="o in savedOrders" :key="o.no" @click="showOrder(o)" class="w-full flex justify-between items-center p-4 mb-3 rounded-xl border border-gray-200 bg-white active:bg-gray-50 text-left">
+                                <span><span class="block font-mono font-bold text-gray-800">{{ o.no }}</span><span class="text-xs text-gray-400">{{ o.time }}</span></span>
+                                <span class="font-bold text-primary">{{ o.total != null ? HomamaShop.money(o.total) : '查看' }}</span>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="p-4 border-t border-gray-100 bg-gray-50 rounded-b-2xl">
+                        <button @click="askMama" class="w-full py-3 rounded-xl font-bold text-[#06c755] border-2 border-[#06c755] bg-white active:scale-[0.98] transition-all">找不到訂單？傳 LINE 問何媽媽</button>
+                    </div>
+                </div>
+            </div>
+
+
+            <!-- 半頁商品詳情：從下面滑出，點背景、按 X、往下拉或按手機的返回鍵都會關掉 -->
+            <div v-if="sheetItem" class="fixed inset-0 z-[65] flex items-end justify-center">
+                <div class="absolute inset-0 bg-black/50 animate-fade-in" @click="closeSheet"></div>
+                <div role="dialog" aria-modal="true" :aria-label="sheetItem.name"
+                     class="relative bg-white w-full max-w-2xl max-h-[85vh] rounded-t-2xl shadow-2xl flex flex-col animate-slide-up"
+                     :style="sheetDrag > 0 ? { transform: 'translateY(' + sheetDrag + 'px)', transition: 'none' } : null">
+                    <div class="pt-2 pb-2 flex justify-center touch-none" @touchstart="dragStart" @touchmove="dragMove" @touchend="dragEnd">
+                        <span class="w-10 h-1.5 rounded-full bg-gray-300"></span>
+                    </div>
+                    <button @click="closeSheet" aria-label="關閉" class="absolute top-3 right-3 z-10 w-12 h-12 flex items-center justify-center rounded-full bg-white/95 text-gray-700 hover:text-gray-900 shadow-md border border-gray-200">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="w-7 h-7"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+                    </button>
+                    <div class="flex-1 overflow-y-auto overscroll-contain px-4 pb-4">
+                        <div class="relative">
+                            <div ref="gallery" @scroll="onGalleryScroll" class="flex overflow-x-auto snap-x snap-mandatory no-scrollbar rounded-xl bg-gray-100">
+                                <img v-for="(img, idx) in sheetImages" :key="img + idx" :src="img" :alt="sheetItem.name + ' 照片 ' + (idx + 1)"
+                                     @click="sheetItem.image ? openLightbox(sheetItem, idx) : null"
+                                     class="w-full shrink-0 snap-center aspect-square max-h-[42vh] object-contain cursor-zoom-in" :class="sheetItem.soldOut ? 'opacity-60 grayscale' : ''">
+                            </div>
+                            <div v-if="sheetItem.soldOut" class="absolute left-3 top-3 bg-black/65 text-white text-sm font-bold px-3 py-1 rounded">目前缺貨中</div>
+                        </div>
+                        <div v-if="sheetImages.length > 1" class="flex justify-center gap-1.5 mt-2">
+                            <span v-for="(img, idx) in sheetImages" :key="idx" class="w-1.5 h-1.5 rounded-full" :class="idx === galleryIndex ? 'bg-primary' : 'bg-gray-300'"></span>
+                        </div>
+                        <h2 class="text-xl font-bold text-gray-900 leading-snug mt-3">{{ sheetItem.name }}</h2>
+                        <p class="text-sm text-gray-500 mt-0.5">{{ [sheetItem.brand, sheetItem.spec].filter(Boolean).join(' · ') }}<template v-if="(sheetItem.brand || sheetItem.spec) && sheetItem.portion"> · </template><b v-if="sheetItem.portion" class="font-bold text-gray-700">{{ sheetItem.portion }}</b></p>
+                        <div class="mt-2 font-bold text-2xl" :class="sheetItem.soldOut ? 'text-gray-400' : 'text-primary'">
+                            <template v-if="sheetItem.price > 0">${{ formatPrice(sheetItem.price) }}<span v-if="sheetItem.listPrice" class="ml-2 text-sm font-normal text-gray-400 line-through">${{ formatPrice(sheetItem.listPrice) }}</span></template>
+                            <span v-else class="text-base text-red-500 font-medium bg-red-50 px-2 py-0.5 rounded">時價</span>
+                        </div>
+                        <div v-if="sheetItem.intro" class="mt-4 pt-3 border-t border-gray-100">
+                            <h3 class="text-xs font-bold text-gray-400 tracking-wider mb-1">商品介紹</h3>
+                            <p class="text-sm text-gray-700 whitespace-pre-line">{{ sheetItem.intro }}</p>
+                        </div>
+                        <div v-if="sheetItem.cooking" class="mt-4 rounded-lg bg-amber-50 border border-amber-200 px-3 py-2">
+                            <h3 class="text-xs font-bold text-amber-700 tracking-wider mb-1">料理方式</h3>
+                            <p class="text-sm text-amber-900 whitespace-pre-line">{{ sheetItem.cooking }}</p>
+                        </div>
+                        <div v-if="sheetItem.storage" class="mt-4 pt-3 border-t border-gray-100">
+                            <h3 class="text-xs font-bold text-gray-400 tracking-wider mb-1">保存方式</h3>
+                            <p class="text-sm text-gray-700 whitespace-pre-line">{{ sheetItem.storage }}</p>
+                        </div>
+                    </div>
+                    <div class="border-t border-gray-100 px-4 pt-3 safe-bottom bg-white">
+                        <button v-if="sheetItem.soldOut" disabled class="w-full py-3 rounded-xl font-bold bg-gray-200 text-gray-500 cursor-not-allowed">目前缺貨中</button>
+                        <button v-else-if="!(sheetItem.price > 0)" @click="inquirePrice(sheetItem.name)" class="w-full py-3 rounded-xl font-bold border-2 border-primary text-primary">詢問價格</button>
+                        <div v-else-if="cart[sheetItem.id]" class="flex items-center gap-3">
+                            <div class="flex items-center bg-gray-100 rounded-xl h-12 shadow-inner">
+                                <button @click="decreaseQty(sheetItem)" aria-label="減少一件" class="w-12 h-full flex items-center justify-center text-gray-600 hover:text-red-500 active:bg-gray-200 rounded-l-xl"><svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M3 10a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1z" clip-rule="evenodd" /></svg></button>
+                                <span class="min-w-[2rem] text-center font-bold text-lg text-gray-800">{{ cart[sheetItem.id] }}</span>
+                                <button @click="increaseQty(sheetItem)" aria-label="增加一件" class="w-12 h-full flex items-center justify-center text-primary active:bg-gray-200 rounded-r-xl"><svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clip-rule="evenodd" /></svg></button>
+                            </div>
+                            <button @click="closeSheet" class="flex-1 py-3 rounded-xl font-bold bg-gray-900 text-white">已加入，繼續逛</button>
+                        </div>
+                        <button v-else @click="increaseQty(sheetItem)" class="w-full py-3 rounded-xl font-bold bg-primary hover:bg-primary-dark text-white shadow-md shadow-orange-200 active:scale-[0.98] transition-all">加入購物車</button>
                     </div>
                 </div>
             </div>
@@ -424,64 +502,77 @@
 
     </div>
 
+
+    <!-- 商品卡片（類別頁和搜尋結果共用）。點卡片打開半頁詳情。 -->
+    <script type="text/x-template" id="card-tpl">
+        <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden flex flex-row h-32 cursor-pointer active:bg-orange-50/40 transition-colors" @click="shop.openSheet(item)">
+            <div class="relative w-32 bg-gray-200 shrink-0">
+                <img :src="shop.getProductImage(item)" :alt="item.name" class="w-full h-full object-cover" :class="item.soldOut ? 'opacity-60 grayscale' : ''" loading="lazy">
+                <div v-if="item.soldOut" class="absolute inset-0 flex items-center justify-center">
+                    <span class="bg-black/65 text-white text-xs font-bold px-2 py-1 rounded">目前缺貨中</span>
+                </div>
+                <div v-else-if="item.images.length > 1" class="absolute bottom-1 right-1 bg-black/50 text-white p-1 rounded-full" aria-hidden="true">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-3 h-3"><path fill-rule="evenodd" d="M1 5.25A2.25 2.25 0 013.25 3h13.5A2.25 2.25 0 0119 5.25v9.5A2.25 2.25 0 0116.75 17H3.25A2.25 2.25 0 011 14.75v-9.5zm1.5 5.81v3.69c0 .414.336.75.75.75h13.5a.75.75 0 00.75-.75v-2.69l-2.22-2.219a.75.75 0 00-1.06 0l-1.91 1.909-4.72-4.719a.75.75 0 00-1.06 0L1.5 11.06zm9.75-3.25a.75.75 0 100-1.5.75.75 0 000 1.5z" clip-rule="evenodd" /></svg>
+                </div>
+            </div>
+            <div class="p-3 flex-1 min-w-0 flex flex-col justify-between">
+                <div>
+                    <h4 class="font-bold text-base leading-tight mb-1 line-clamp-2" :class="item.soldOut ? 'text-gray-400' : 'text-gray-900'">{{ item.name }}</h4>
+                    <p class="text-xs text-gray-500 line-clamp-1">{{ item.spec }}<template v-if="item.spec && item.portion"> · </template><b v-if="item.portion" class="font-bold text-gray-700">{{ item.portion }}</b></p>
+                </div>
+                <div class="flex items-center justify-between mt-2">
+                    <div class="font-bold text-lg whitespace-nowrap" :class="item.soldOut ? 'text-gray-400' : 'text-primary'">
+                        <template v-if="item.price > 0">${{ shop.formatPrice(item.price) }}<span v-if="item.listPrice" class="ml-1 text-xs font-normal text-gray-400 line-through">${{ shop.formatPrice(item.listPrice) }}</span></template>
+                        <span v-else class="text-sm text-red-500 font-medium bg-red-50 px-2 py-0.5 rounded">時價</span>
+                    </div>
+                    <div @click.stop>
+                        <button v-if="item.soldOut" disabled aria-label="目前缺貨中" class="bg-gray-200 text-gray-400 w-8 h-8 rounded-full flex items-center justify-center cursor-not-allowed"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-5 h-5"><path d="M10.75 4.75a.75.75 0 00-1.5 0v4.5h-4.5a.75.75 0 000 1.5h4.5v4.5a.75.75 0 001.5 0v-4.5h4.5a.75.75 0 000-1.5h-4.5v-4.5z" /></svg></button>
+                        <button v-else-if="!(item.price > 0)" @click="shop.inquirePrice(item.name)" class="text-xs text-primary border border-primary px-3 py-1 rounded-full hover:bg-primary hover:text-white transition-colors">詢價</button>
+                        <div v-else-if="shop.cart[item.id]" class="flex items-center bg-gray-100 rounded-lg h-8 shadow-inner">
+                            <button @click="shop.decreaseQty(item)" aria-label="減少一件" class="w-8 h-full flex items-center justify-center text-gray-600 hover:text-red-500 active:bg-gray-200 rounded-l-lg transition-colors"><svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M3 10a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1z" clip-rule="evenodd" /></svg></button>
+                            <span class="min-w-[1.5rem] text-center font-bold text-sm text-gray-800">{{ shop.cart[item.id] }}</span>
+                            <button @click="shop.increaseQty(item)" aria-label="增加一件" class="w-8 h-full flex items-center justify-center text-primary hover:text-primary-dark active:bg-gray-200 rounded-r-lg transition-colors"><svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clip-rule="evenodd" /></svg></button>
+                        </div>
+                        <button v-else @click="shop.increaseQty(item)" aria-label="加入購物車" class="bg-primary hover:bg-primary-dark text-white w-8 h-8 rounded-full flex items-center justify-center shadow-md shadow-orange-200 transition-all active:scale-95"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-5 h-5"><path d="M10.75 4.75a.75.75 0 00-1.5 0v4.5h-4.5a.75.75 0 000 1.5h4.5v4.5a.75.75 0 001.5 0v-4.5h4.5a.75.75 0 000-1.5h-4.5v-4.5z" /></svg></button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </script>
+
     <script>
-        const { createApp, ref, computed, reactive, onMounted } = Vue;
+        const { createApp, ref, computed, reactive, onMounted, watch, nextTick, provide } = Vue;
 
         // =======================================================================
         // ★ 設定區 2：資料庫連線 (Google Apps Script)
         // =======================================================================
-        
+
         // ★★★ 請修改：填入您的 Google Apps Script 部署網址 ★★★
         // 範例："https://script.google.com/macros/s/xxxxxxxxx/exec"
-        const API_URL = "https://script.google.com/macros/s/AKfycbyUZeFd6JU2iHnHbhQavmOOCIH2zXQbltnDBlHqeSFhuN9XClaPNI6xoUhXAZ_GfLU6/exec"; 
+        // 新版讀 apps/public-api（何媽媽前台讀取接口），資料來自後台的「前台資料」。
+        const API_URL = "https://script.google.com/macros/s/AKfycbyl_cG6TrIDoAg4OoTz_-bsiVxxhp4R7IQ8e5s2Okw_ZK_9lJ_fJhDu5g309sA_U4t_/exec";
+        const CART_KEY = "homama-cart-v1";
+        // 收單程式 apps/order-intake：POST 送訂單、GET ?order=&code= 查單。規則見它的 README。
+        const ORDER_URL = "https://script.google.com/macros/s/AKfycbxOyx58F5b6gCeck-AbrZ3rKWdfXkcmZRJYAuKnpAz4Ya-jm747C9Oo-kSELmM9KlotAg/exec";
+        const ORDERS_KEY = "homama-orders-v1";
 
-        // =======================================================================
-        // ★ Google Sheet 欄位說明 (給新手老闆參考)
-        // 請確保您的 Google Sheet 有以下欄位標題 (在第一列 Row 1)
-        // -----------------------------------------------------------------------
-        // [Menu 工作表] - 商品清單
-        // A: id (數字)
-        // B: cat (大分類: 湯品/點心/菜餚/主食)
-        // C: sub (子分類)
-        // D: name (商品名稱)
-        // E: spec (規格)
-        // F: brand (品牌)
-        // G: price (價格)
-        // H: tag1 (搜尋標籤1)
-        // I: tag2 (搜尋標籤2)
-        // J: tag3 (搜尋標籤3)
-        // K: image (主圖)
-        // L: images_more1 (燈箱圖2)
-        // M: images_more2 (燈箱圖3)
-        // N: images_more3 (燈箱圖4)
-        // O: images_more4 (燈箱圖5)
-        //
-        // [Settings 工作表] - 網站設定
-        // A欄 (Key)       | B欄 (Value)
-        // ----------------|------------------------
-        // brand_logo      | Logo 圖片網址 (建議 500x500 正方形)
-        // brand_name      | 品牌名稱 (顯示在頁尾)
-        // welcome_title   | 首頁大標題
-        // welcome_desc    | 首頁小標題
-        // bulletin_text   | 公告內容 (支援 HTML，如 <br> 換行)
-        // default_prod_img| 品牌統一預設圖網址 (建議 800x600)
-        // cat_img_湯品    | 湯品分類圖網址 (建議 800x600)
-        // cat_img_點心    | ...依此類推，key 必須是 cat_img_ 開頭
-        // =======================================================================
+        // 欄位：前台接口回傳中文欄位，shop.js 的 HomamaShop.mapProducts / mapSettings
+        // 把它們轉成這頁用的 id、name、price、image… 和 brand_logo、bulletin_text…
+        // 規則和格式見 apps/public-api/README.md。
 
-        createApp({
+        const app = createApp({
             setup() {
                 // 狀態
-                const rawMenuData = ref([]); 
-                const siteSettings = ref({}); 
-                const isLoading = ref(true); 
-                const cart = reactive({}); 
+                const rawMenuData = ref([]);
+                const siteSettings = ref({});
+                const isLoading = ref(true);
+                const cart = reactive({});
                 const isCheckoutModalOpen = ref(false);
                 const customer = reactive({ name: "", phone: "", address: "" });
                 const currentCategory = ref(null);
                 const activeSubCategory = ref("");
-                const searchQuery = ref(""); 
-                
+                const searchQuery = ref("");
+
                 // 燈箱狀態
                 const lightbox = reactive({ isOpen: false, imgIndex: 0, images: [] });
                 const touchX = ref(0);
@@ -497,20 +588,103 @@
                     try {
                         const res = await fetch(API_URL);
                         const data = await res.json();
-                        
-                        if (data.menu) rawMenuData.value = data.menu;
-                        if (data.settings) siteSettings.value = data.settings;
-                        
+                        if (data.status !== 'ok') throw new Error(data.message || '讀取失敗');
+
+                        rawMenuData.value = HomamaShop.mapProducts(data.products);
+                        siteSettings.value = HomamaShop.mapSettings(data.settings);
+                        restoreSavedCart();
                     } catch (error) {
                         console.error("讀取失敗:", error);
-                        alert("連線失敗，請檢查網路或 API 設定。");
+                        alert("暫時無法讀取商品，請檢查網路後重新整理。");
                     } finally {
                         isLoading.value = false;
                     }
                 };
 
+                // 購物車存在這支手機上，重新整理也不會不見。
+                // 還原時只留還買得到的商品（缺貨、下架、時價的會被拿掉）。
+                const restoreSavedCart = () => {
+                    let saved = null;
+                    try { saved = JSON.parse(localStorage.getItem(CART_KEY) || 'null'); } catch (e) { saved = null; }
+                    Object.assign(cart, HomamaShop.restoreCart(saved, rawMenuData.value));
+                    // immediate：還原後馬上存一次，把被拿掉的商品也從手機上清掉
+                    watch(cart, () => {
+                        try { localStorage.setItem(CART_KEY, JSON.stringify(cart)); } catch (e) { /* 私密模式等存不了就算了 */ }
+                    }, { deep: true, immediate: true });
+                };
+
+                // 半頁詳情
+                const sheetItem = ref(null);
+                const galleryIndex = ref(0);
+                const gallery = ref(null);
+                const sheetDrag = ref(0);
+                let dragY = null;
+                const sheetImages = computed(() => {
+                    const item = sheetItem.value;
+                    if (!item) return [];
+                    return item.images.length ? item.images : [getProductImage(item)];
+                });
+                const openSheet = (item) => {
+                    const wasOpen = !!sheetItem.value;
+                    sheetItem.value = item;
+                    galleryIndex.value = 0;
+                    sheetDrag.value = 0;
+                    document.body.style.overflow = 'hidden';
+                    if (!wasOpen) history.pushState({ sheet: item.id }, '');
+                    nextTick(() => { if (gallery.value) gallery.value.scrollLeft = 0; });
+                };
+                const hideSheet = () => {
+                    sheetItem.value = null;
+                    sheetDrag.value = 0;
+                    document.body.style.overflow = '';
+                };
+                // 用手機的返回鍵關掉詳情，而不是離開網站。
+                const closeSheet = () => {
+                    if (history.state && history.state.sheet) history.back();
+                    else hideSheet();
+                };
+                // 結帳頁也一樣：手機返回鍵回到商品頁
+                const openCheckout = () => {
+                    if (isCheckoutModalOpen.value) return;
+                    order.placed = null;
+                    order.error = '';
+                    order.fallback = false;
+                    isCheckoutModalOpen.value = true;
+                    history.pushState({ checkout: true }, '');
+                };
+                const closeCheckout = () => {
+                    if (history.state && history.state.checkout) history.back();
+                    else isCheckoutModalOpen.value = false;
+                };
+                window.addEventListener('popstate', () => {
+                    isCheckoutModalOpen.value = false;
+                    myOrders.open = false;
+                    if (lightbox.isOpen) closeLightbox();
+                    if (sheetItem.value) hideSheet();
+                });
+                const onGalleryScroll = (e) => {
+                    const el = e.target;
+                    galleryIndex.value = Math.round(el.scrollLeft / Math.max(el.clientWidth, 1));
+                };
+                const dragStart = (e) => { dragY = e.touches[0].clientY; };
+                const dragMove = (e) => {
+                    if (dragY === null) return;
+                    sheetDrag.value = Math.max(0, e.touches[0].clientY - dragY);
+                };
+                const dragEnd = () => {
+                    if (sheetDrag.value > 80) closeSheet();
+                    else sheetDrag.value = 0;
+                    dragY = null;
+                };
+
                 onMounted(() => {
                     fetchMenuData();
+                    // LINE 裡的查單連結：直接打開那張訂單，查得到才記到這支手機（showOrder 裡記）
+                    const link = HomamaShop.readOrderLink(location.search);
+                    if (link) {
+                        openMyOrders();
+                        showOrder(link);
+                    }
                 });
 
                 // Computed: Logo Display Helper (Fixing the missing logo issue)
@@ -539,7 +713,7 @@
                 // Computed
                 const allCategories = computed(() => {
                     const cats = new Set(rawMenuData.value.map(item => item.cat));
-                    return Array.from(cats); 
+                    return Array.from(cats);
                 });
 
                 const currentCategoryItems = computed(() => {
@@ -559,7 +733,7 @@
                 const searchResults = computed(() => {
                     if (!searchQuery.value) return [];
                     const q = searchQuery.value.toLowerCase().trim();
-                    
+
                     return rawMenuData.value.filter(item => {
                         if (item.name && item.name.toLowerCase().includes(q)) return true;
                         if (item.tag1 && item.tag1.toString().toLowerCase().includes(q)) return true;
@@ -578,7 +752,7 @@
                 // Methods
                 // 圖片顯示邏輯 (三層過濾)
                 const getProductImage = (item) => {
-                    if (item.image && item.image.trim() !== '') return item.image;
+                    if (item.image) return item.image;
                     if (siteSettings.value.default_prod_img && siteSettings.value.default_prod_img.trim() !== '') return siteSettings.value.default_prod_img;
                     return getPlaceholderImage(item.name);
                 };
@@ -586,31 +760,25 @@
                 const getPlaceholderImage = (text) => `https://placehold.co/400x300/fed7aa/c2410c?text=${encodeURIComponent(text)}&font=roboto`;
 
                 // 燈箱邏輯更新 (支援 4 張額外圖片)
-                const openLightbox = (item) => {
-                    if (!item.image || item.image.trim() === '') return;
+                const openLightbox = (item, start = 0) => {
+                    if (!item.images.length) return;
 
-                    const imgs = [item.image];
-                    if (item.images_more1 && item.images_more1.trim()) imgs.push(item.images_more1);
-                    if (item.images_more2 && item.images_more2.trim()) imgs.push(item.images_more2);
-                    if (item.images_more3 && item.images_more3.trim()) imgs.push(item.images_more3);
-                    if (item.images_more4 && item.images_more4.trim()) imgs.push(item.images_more4);
-
-                    lightbox.images = imgs;
-                    lightbox.imgIndex = 0;
+                    lightbox.images = item.images;
+                    lightbox.imgIndex = Math.min(start, item.images.length - 1);
                     lightbox.isOpen = true;
                     document.body.style.overflow = 'hidden';
                 };
 
                 const closeLightbox = () => {
                     lightbox.isOpen = false;
-                    document.body.style.overflow = '';
+                    document.body.style.overflow = sheetItem.value ? 'hidden' : '';
                 };
 
                 const nextImage = () => {
                     if (lightbox.imgIndex < lightbox.images.length - 1) {
                         lightbox.imgIndex++;
                     } else {
-                        lightbox.imgIndex = 0; 
+                        lightbox.imgIndex = 0;
                     }
                 };
 
@@ -618,7 +786,7 @@
                     if (lightbox.imgIndex > 0) {
                         lightbox.imgIndex--;
                     } else {
-                        lightbox.imgIndex = lightbox.images.length - 1; 
+                        lightbox.imgIndex = lightbox.images.length - 1;
                     }
                 };
 
@@ -629,16 +797,16 @@
                 const touchEnd = (e) => {
                     const endX = e.changedTouches[0].screenX;
                     const diff = endX - touchX.value;
-                    if (Math.abs(diff) > 50) { 
-                        if (diff > 0) prevImage(); 
-                        else nextImage(); 
+                    if (Math.abs(diff) > 50) {
+                        if (diff > 0) prevImage();
+                        else nextImage();
                     }
                 };
 
                 const selectCategory = (cat) => {
                     currentCategory.value = cat;
-                    searchQuery.value = ""; 
-                    window.scrollTo({ top: 0, behavior: 'auto' }); 
+                    searchQuery.value = "";
+                    window.scrollTo({ top: 0, behavior: 'auto' });
                     const firstSub = Object.keys(currentCategoryItems.value)[0];
                     if (firstSub) activeSubCategory.value = firstSub;
                 };
@@ -646,7 +814,7 @@
                 const goHome = () => {
                     currentCategory.value = null;
                     activeSubCategory.value = "";
-                    searchQuery.value = ""; 
+                    searchQuery.value = "";
                 };
 
                 const getCategoryCount = (cat) => rawMenuData.value.filter(item => item.cat === cat).length;
@@ -655,7 +823,7 @@
                     activeSubCategory.value = subName;
                     const el = document.getElementById('sub-' + subName);
                     if (el) {
-                        const headerOffset = 140; 
+                        const headerOffset = 140;
                         const elementPosition = el.getBoundingClientRect().top;
                         const offsetPosition = elementPosition + window.pageYOffset - headerOffset;
                         window.scrollTo({ top: offsetPosition, behavior: "smooth" });
@@ -663,13 +831,13 @@
                 };
 
                 const scrollToCartOrOpenModal = () => {
-                    if (cartTotalCount.value > 0) isCheckoutModalOpen.value = true;
+                    if (cartTotalCount.value > 0) openCheckout();
                     else alert("購物車是空的喔！快去選購吧 😋");
                 };
 
                 const increaseQty = (item) => {
-                    if (!cart[item.id]) cart[item.id] = 0;
-                    cart[item.id]++;
+                    if (!HomamaShop.canBuy(item)) return;
+                    cart[item.id] = Math.min((cart[item.id] || 0) + 1, HomamaShop.MAX_QTY);
                 };
                 const decreaseQty = (item) => {
                     if (cart[item.id] > 0) {
@@ -680,19 +848,123 @@
                 const inquirePrice = (name) => alert(`請直接聯絡我們詢問「${name}」的最新價格！`);
                 const formatPrice = (price) => price.toLocaleString();
 
-                const submitOrder = () => {
+                // ===== 下單 =====
+                const order = reactive({ sending: false, error: '', fallback: false, placed: null, requestId: '' });
+                const newRequestId = () => (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(16).slice(2);
+                // 購物車或資料改了就是另一張訂單；沒改而重按（網路不穩時）用同一個編號，收單程式不會重複存。
+                watch([cart, customer], () => { if (!order.sending) order.requestId = ''; }, { deep: true });
+
+                const loadSavedOrders = () => {
+                    try {
+                        const v = JSON.parse(localStorage.getItem(ORDERS_KEY) || '[]');
+                        return Array.isArray(v) ? v.filter(o => o && o.no && o.code) : [];
+                    } catch (e) { return []; }
+                };
+                const savedOrders = ref(loadSavedOrders());
+                const saveOrder = (rec) => {
+                    savedOrders.value = HomamaShop.rememberOrder(savedOrders.value, rec);
+                    try { localStorage.setItem(ORDERS_KEY, JSON.stringify(savedOrders.value)); } catch (e) { /* 存不了就只在這次看得到 */ }
+                };
+
+                const submitOrder = async () => {
+                    if (!isFormValid.value || order.sending || cartTotalCount.value === 0) return;
+                    order.sending = true;
+                    order.error = '';
+                    order.fallback = false;
+                    if (!order.requestId) order.requestId = newRequestId();
+                    try {
+                        const ctrl = new AbortController();
+                        const timer = setTimeout(() => ctrl.abort(), 45000);
+                        // 不設 Content-Type（預設 text/plain），瀏覽器就不會先送 CORS 預檢
+                        const res = await fetch(ORDER_URL, { method: 'POST', body: JSON.stringify(HomamaShop.orderBody(customer, cart, order.requestId)), signal: ctrl.signal });
+                        clearTimeout(timer);
+                        const data = await res.json();
+                        if (data.status === 'ok') {
+                            const o = data.order;
+                            saveOrder({ no: o['訂單編號'], code: o['查詢碼'], time: o['下單時間'], total: o['應收金額'] });
+                            order.placed = { ...o, name: customer.name.trim() };
+                            Object.keys(cart).forEach(id => { delete cart[id]; });
+                            order.requestId = '';
+                        } else if (data.status === 'invalid') {
+                            order.error = (data.errors || []).join('\n');
+                        } else if (data.status === 'unavailable') {
+                            const names = (data.ids || []).map(id => (rawMenuData.value.find(p => p.id === id) || { name: id }).name);
+                            (data.ids || []).forEach(id => { delete cart[id]; });
+                            order.error = `這些商品剛剛賣完或調整了，已經從購物車拿掉：${names.join('、')}。請確認後再按一次送出。`;
+                        } else if (data.status === 'closed') {
+                            order.error = '網站下單還沒開放，請先用 LINE 傳訂單給何媽媽。';
+                            order.fallback = true;
+                        } else {
+                            order.error = data.message || '訂單沒有送出，請稍後再試。';
+                            order.fallback = true;
+                        }
+                    } catch (e) {
+                        order.error = '網路不穩，訂單可能沒有送出。請再按一次「送出訂單」（不會重複下單），或改用 LINE 傳給何媽媽。';
+                        order.fallback = true;
+                    } finally {
+                        order.sending = false;
+                    }
+                };
+
+                const openLine = (text) => window.open(`https://line.me/R/msg/text/?${encodeURIComponent(text)}`, '_blank');
+                // 網站收不到單時的備用：把整張訂單寫成 LINE 訊息（和舊網站一樣）
+                const sendByLine = () => {
                     if (!isFormValid.value) return;
                     const date = new Date().toLocaleDateString();
-                    let itemsText = cartDetails.value.map((item, index) => `${index + 1}. ${item.name} [${item.spec}] x ${item.qty} = $${item.subtotal}`).join('\n');
-                    const message = `【團購訂單 ${date}】\n-------------------\n訂購人：${customer.name}\n電話：${customer.phone}\n取貨/備註：${customer.address || '無'}\n-------------------\n訂購明細：\n${itemsText}\n-------------------\n總金額：$${formatPrice(cartTotalPrice.value)}`;
-                    window.open(`https://line.me/R/msg/text/?${encodeURIComponent(message)}`, '_blank');
+                    let itemsText = cartDetails.value.map((item, index) => `${index + 1}. ${item.name} [${[item.spec, item.portion].filter(Boolean).join(' ')}] x ${item.qty} = $${item.subtotal}`).join('\n');
+                    openLine(`【團購訂單 ${date}】\n-------------------\n訂購人：${customer.name}\n電話：${customer.phone}\n取貨/備註：${customer.address || '無'}\n-------------------\n訂購明細：\n${itemsText}\n-------------------\n總金額：$${formatPrice(cartTotalPrice.value)}`);
                 };
+                const lineAfterOrder = () => {
+                    const o = order.placed;
+                    openLine(HomamaShop.lineOrderText(o, o.name, HomamaShop.orderLink(location.href, o['訂單編號'], o['查詢碼'])));
+                };
+                const finishOrder = () => {
+                    closeCheckout();
+                    goHome();
+                };
+
+                // ===== 我的訂單 =====
+                const myOrders = reactive({ open: false, view: null, loading: false, error: '' });
+                const backToOrderList = () => { myOrders.view = null; myOrders.error = ''; };
+                const openMyOrders = () => {
+                    if (myOrders.open) return;
+                    backToOrderList();
+                    myOrders.open = true;
+                    history.pushState({ orders: true }, '');
+                };
+                const closeMyOrders = () => {
+                    if (history.state && history.state.orders) history.back();
+                    else myOrders.open = false;
+                };
+                const showOrder = async (rec) => {
+                    myOrders.loading = true;
+                    backToOrderList();
+                    try {
+                        const res = await fetch(`${ORDER_URL}?order=${encodeURIComponent(rec.no)}&code=${encodeURIComponent(rec.code)}`);
+                        const data = await res.json();
+                        if (data.status === 'ok') {
+                            myOrders.view = data.order;
+                            saveOrder({ no: rec.no, code: rec.code, time: data.order['下單時間'], total: data.order['應收金額'] });
+                        } else if (data.status === 'not_found') {
+                            myOrders.error = '查不到這張訂單，請按下面的按鈕傳 LINE 問何媽媽。';
+                        } else {
+                            myOrders.error = data.message || '暫時查不到訂單，請稍後再試。';
+                        }
+                    } catch (e) {
+                        myOrders.error = '網路不穩，請稍後再試。';
+                    } finally {
+                        myOrders.loading = false;
+                    }
+                };
+                const askMama = () => openLine('何媽媽您好，我想問我的訂單：');
+
+                provide('shop', { cart, openSheet, getProductImage, formatPrice, increaseQty, decreaseQty, inquirePrice });
 
                 return {
                     API_URL,
                     categoryImages,
                     rawMenuData,
-                    siteSettings, 
+                    siteSettings,
                     isLoading,
                     cart,
                     cartTotalCount,
@@ -700,6 +972,8 @@
                     cartDetails,
                     customer,
                     isCheckoutModalOpen,
+                    openCheckout,
+                    closeCheckout,
                     isFormValid,
                     currentCategory,
                     allCategories,
@@ -717,21 +991,51 @@
                     scrollToSubCategory,
                     scrollToCartOrOpenModal,
                     submitOrder,
+                    order,
+                    sendByLine,
+                    lineAfterOrder,
+                    finishOrder,
+                    savedOrders,
+                    myOrders,
+                    openMyOrders,
+                    closeMyOrders,
+                    backToOrderList,
+                    showOrder,
+                    askMama,
+                    HomamaShop,
                     displayLogo,
-                    searchQuery, 
+                    searchQuery,
                     searchResults,
-                    lightbox, 
+                    lightbox,
                     openLightbox,
                     closeLightbox,
                     nextImage,
                     prevImage,
                     touchStart,
                     touchEnd,
-                    getProductImage, 
-                    categoryImages 
+                    getProductImage,
+                    sheetItem,
+                    sheetImages,
+                    galleryIndex,
+                    gallery,
+                    sheetDrag,
+                    openSheet,
+                    closeSheet,
+                    onGalleryScroll,
+                    dragStart,
+                    dragMove,
+                    dragEnd
                 };
             }
-        }).mount('#app');
+        });
+
+        // 商品卡片元件：用 provide 拿頁面的購物車和動作
+        app.component('product-card', {
+            props: ['item'],
+            inject: ['shop'],
+            template: '#card-tpl'
+        });
+        app.mount('#app');
     </script>
 </body>
 </html>
