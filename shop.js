@@ -116,7 +116,46 @@
             '\n應付金額：' + money(order['應收金額']) + '\n查看訂單：' + link;
     }
 
+    // ===== 辦公室團購（group.html）=====
+    // 規則在 apps/order-intake/src/Groups.gs，這裡只算畫面要顯示的。saved 是收單程式回傳的那一袋，還沒送出過就是 null。
+
+    function readGroupCode(hash) {
+        var m = /[#&]g=([0-9a-f]{32})(?:&|$)/.exec(String(hash || ''));
+        return m ? m[1] : '';
+    }
+    function findById(list, id) { return (list || []).filter(function (x) { return x.id === id; })[0]; }
+
+    function bagQty(saved) {
+        var out = {};
+        (saved ? saved.items : []).forEach(function (it) { if (it['數量'] > 0) out[it.id] = it['數量']; });
+        return out;
+    }
+    // 已經在袋子裡的照原本的單價；商品下架了也還看得到。
+    function bagLines(qty, saved, products) {
+        return Object.keys(qty).map(function (id) {
+            var old = saved && findById(saved.items, id), p = findById(products, id);
+            if (!old && !p) return null;
+            var price = old ? old['單價'] : p.price;
+            return { id: id, name: old ? old['品名'] : p.name, spec: old ? old['規格'] : p.spec, qty: qty[id], price: price, subtotal: price * qty[id] };
+        }).filter(Boolean);
+    }
+    // 這樣商品最多能放幾個：後來缺貨的，最多到原本送出的數量。
+    function bagLimit(id, saved, products) {
+        return canBuy(findById(products, id)) ? MAX_QTY : (bagQty(saved)[id] || 0);
+    }
+    function topProducts(counts, products, n) {
+        return (products || []).filter(function (p) { return counts[p.id] > 0; })
+            .sort(function (a, b) { return counts[b.id] - counts[a.id]; }).slice(0, n);
+    }
+    // 窗口打勾時記下收了多少；之後何媽媽調整金額，就看得出要退或還差多少。
+    function paidText(paid, total) {
+        if (paid == null) return '還沒付';
+        if (paid === total) return '已付';
+        return '已付 ' + money(paid) + '，' + (paid > total ? '要退 ' + money(paid - total) : '還差 ' + money(total - paid));
+    }
+
     root.HomamaShop = {
+        readGroupCode: readGroupCode, bagQty: bagQty, bagLines: bagLines, bagLimit: bagLimit, topProducts: topProducts, paidText: paidText,
         mapProduct: mapProduct, mapProducts: mapProducts, mapSettings: mapSettings,
         canBuy: canBuy, restoreCart: restoreCart, MAX_QTY: MAX_QTY,
         orderBody: orderBody, rememberOrder: rememberOrder, orderLink: orderLink, readOrderLink: readOrderLink,

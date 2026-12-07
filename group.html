@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<!-- 連結碼在 # 後面：不會送到網站主機，也不會從來源網址傳給別的網站 -->
+<meta name="referrer" content="origin">
+<meta name="theme-color" content="#A8321F">
+<title>何媽媽辦公室團購</title>
+<!-- LINE 貼連結時的名片。每一團都一樣，所以不寫團名 -->
+<meta property="og:type" content="website">
+<meta property="og:title" content="揪團中！何媽媽辦公室團購">
+<meta property="og:description" content="選好、填名字就跟團。一人一袋，送到辦公室。">
+<meta property="og:image" content="https://tonytien1980.github.io/homama-select-shop/images/group/hero.webp">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- 芫荽：繁體手寫字，只用在袋子上的名字 -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Iansui&display=swap">
+<script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+<script src="shop.js"></script>
+<style>
+:root { --red: #A8321F; --gold: #F2C14E; --kraft: #C99A6B; --kraft-dark: #8B5E34; --cream: #FFF6EC; --ink: #2B1D14; --soft: #6B5444; --line: #E8DCCB; --green: #2F6B3A; }
+* { box-sizing: border-box; }
+[v-cloak] { display: none; }
+body { margin: 0; background: var(--cream); color: var(--ink); font: 16px/1.5 -apple-system, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif; overflow-wrap: anywhere; }
+h1, h2, h3, p { margin: 0; }
+button, input { font: inherit; color: inherit; }
+button { border: 0; background: none; padding: 0; cursor: pointer; }
+button:disabled { cursor: not-allowed; }
+:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.page { max-width: 520px; margin: 0 auto; min-height: 100vh; }
+.pad { padding: 16px; }
+.stack { display: flex; flex-direction: column; gap: 12px; }
+.row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.row > :last-child { white-space: nowrap; }
+.mid { align-items: center; }
+.badge { align-self: flex-start; font-size: 13px; font-weight: 700; padding: 3px 12px; border-radius: 99px; background: var(--gold); color: #5A3A00; }
+.badge.off { background: var(--line); color: var(--ink); }
+.small { font-size: 14px; color: var(--soft); }
+.red { color: var(--red); }
+.card { background: #fff; border-radius: 14px; padding: 14px 16px; }
+.btn { display: block; width: 100%; padding: 14px; border-radius: 14px; font-size: 18px; font-weight: 900; text-align: center; background: var(--red); color: #fff; }
+.btn:disabled { background: #B9A99B; }
+.btn.white { background: #fff; color: var(--red); }
+.link { color: var(--soft); text-decoration: underline; padding: 10px; }
+.msg { background: #FFE9C7; border-radius: 12px; padding: 12px 14px; font-size: 15px; white-space: pre-line; }
+
+.hero { position: relative; background: var(--red); color: #fff; overflow: hidden; }
+.hero .words { padding: 22px 20px 0; display: flex; flex-direction: column; gap: 6px; }
+.hero h1 { font-size: 27px; font-weight: 900; line-height: 1.25; }
+.hero .where { font-size: 15px; color: #FBE3DA; }
+.hero .num { font-size: 34px; font-weight: 900; color: var(--gold); line-height: 1.1; margin-right: 8px; }
+.names { display: flex; flex-wrap: wrap; gap: 6px; }
+.names span, .names button { font-size: 14px; font-weight: 700; background: #fff; color: var(--red); padding: 3px 11px; border-radius: 99px; }
+.names button { background: #C9473A; color: #fff; }
+/* 圖的上面三分之一是空的紅底，往上收；遮罩讓圖的紅色和頁面的紅色接起來 */
+.hero img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; margin-top: -15%; pointer-events: none; -webkit-mask-image: linear-gradient(transparent 12%, #000 30%); mask-image: linear-gradient(transparent 12%, #000 30%); }
+.hero .words { position: relative; z-index: 1; }
+
+.top3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.top3 button { background: #fff; border-radius: 12px; padding: 8px; text-align: left; font-size: 13px; line-height: 1.3; font-weight: 700; display: flex; flex-direction: column; gap: 4px; border: 2px solid transparent; }
+.top3 button:first-child { border-color: var(--gold); }
+.top3 img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; }
+.cats { position: sticky; top: 0; z-index: 5; background: var(--cream); display: flex; gap: 8px; overflow-x: auto; padding: 10px 16px; margin: 0 -16px; scrollbar-width: none; }
+.cats::-webkit-scrollbar { display: none; }
+.cats button { flex-shrink: 0; min-height: 40px; padding: 6px 16px; border-radius: 99px; background: #fff; }
+.cats button.on { background: var(--ink); color: #fff; font-weight: 700; }
+.item { background: #fff; border-radius: 14px; padding: 10px; display: flex; gap: 12px; align-items: center; }
+.item .see { flex: 1; min-width: 0; display: flex; gap: 12px; align-items: center; text-align: left; }
+.item img { width: 80px; height: 80px; border-radius: 10px; object-fit: cover; flex-shrink: 0; background: #EAD7C3; }
+.item b { display: block; line-height: 1.3; }
+.item .meta { display: block; font-size: 13px; color: var(--soft); }
+.item .meta.red { color: var(--red); font-weight: 700; }
+.item .price { font-size: 18px; font-weight: 900; color: var(--red); }
+.gone img { filter: grayscale(1); opacity: .6; }
+.gone b, .gone .price { color: #9A8E84; }
+.qty { display: flex; align-items: center; flex-shrink: 0; }
+.qty button { width: 40px; height: 40px; border-radius: 50%; background: var(--red); color: #fff; font-size: 22px; line-height: 1; }
+.qty button.less { background: var(--line); color: var(--ink); }
+.qty button:disabled { background: #E5DFD8; color: #A99F95; }
+.qty span { min-width: 30px; text-align: center; font-weight: 900; }
+.bar { position: fixed; z-index: 10; left: 0; right: 0; bottom: 0; max-width: 520px; margin: 0 auto; padding: 0 12px max(12px, env(safe-area-inset-bottom)); }
+.bar button { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 12px; text-align: left; background: var(--kraft-dark); color: #fff; border-radius: 16px; padding: 12px 14px 12px 18px; box-shadow: 0 4px 16px rgba(43, 29, 20, .3); }
+.bar small { display: block; font-size: 14px; color: #F3DFC6; }
+.bar b { font-size: 19px; }
+.bar .go { background: var(--gold); color: #3A2600; font-weight: 700; padding: 9px 14px; border-radius: 12px; white-space: nowrap; }
+
+/* 袋子：圖上的空白名牌放名字，明細像收據一樣疊在袋子下緣 */
+.bag .art { position: relative; width: 200px; margin: 0 auto; }
+.bag .art img { display: block; width: 100%; aspect-ratio: 626 / 793; }
+.bag .tag { position: absolute; left: 12%; right: 11%; top: 50%; height: 26%; display: flex; align-items: center; justify-content: center; text-align: center; overflow: hidden; font-family: Iansui, "PingFang TC", sans-serif; color: var(--ink); line-height: 1.05; }
+.bag .slip { position: relative; margin-top: -8px; background: #FFFDF8; color: var(--ink); border-radius: 12px; padding: 14px 16px; box-shadow: 0 4px 0 var(--kraft); display: flex; flex-direction: column; gap: 10px; }
+.bag .sum { border-top: 1px solid var(--line); padding-top: 10px; font-weight: 900; }
+.bag .sum > :last-child { font-size: 24px; color: var(--red); }
+.who { display: flex; flex-wrap: wrap; gap: 8px; }
+.who button { min-height: 40px; padding: 6px 14px; border-radius: 99px; background: #fff; border: 2px solid var(--line); }
+.who button.on { border-color: var(--kraft-dark); font-weight: 700; }
+.field { display: flex; flex-direction: column; gap: 6px; font-weight: 700; }
+.field input { font-size: 18px; font-weight: 400; padding: 12px; border: 2px solid var(--kraft); border-radius: 12px; background: #fff; width: 100%; }
+
+.done { background: var(--red); color: #fff; padding: 36px 24px 28px; display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
+.done h1 { font-size: 34px; font-weight: 900; line-height: 1.3; }
+.done h1 span { color: var(--gold); }
+.done .bag { width: 100%; max-width: 330px; text-align: left; }
+.done .badge { align-self: center; }
+.done .link { color: #FBE3DA; }
+.head-off { background: var(--soft); color: #fff; padding: 22px 20px; display: flex; flex-direction: column; gap: 6px; }
+.head-off h1 { font-size: 25px; font-weight: 900; line-height: 1.3; }
+.steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.steps li { display: flex; gap: 10px; align-items: center; color: var(--soft); }
+.steps i { flex-shrink: 0; width: 28px; height: 28px; border-radius: 50%; background: var(--line); display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 14px; font-weight: 700; }
+.steps .ok i { background: var(--green); color: #fff; }
+.steps .now { color: var(--ink); font-weight: 700; }
+.steps .now i { background: var(--gold); }
+.center { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 32px; text-align: center; }
+.center img { width: 180px; }
+
+.bags { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
+.bags .one { background: #fff; border-radius: 12px; border-top: 6px solid var(--kraft); padding: 12px; display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
+.bags h3 { font-size: 18px; }
+.bags .pay { margin-top: auto; min-height: 44px; display: flex; align-items: center; gap: 8px; font-weight: 700; color: var(--soft); cursor: pointer; }
+.bags .pay.yes { color: var(--green); }
+.bags .pay.fix { color: var(--red); }
+.bags .pay input { width: 20px; height: 20px; flex-shrink: 0; accent-color: var(--green); }
+
+.shade { position: fixed; inset: 0; z-index: 20; background: rgba(43, 29, 20, .55); display: flex; align-items: flex-end; justify-content: center; }
+.sheet { background: #fff; width: 100%; max-width: 520px; max-height: 88vh; border-radius: 20px 20px 0 0; display: flex; flex-direction: column; }
+.sheet .in { overflow-y: auto; padding: 16px; }
+.sheet .foot { padding: 12px 16px max(12px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }
+.sheet p { white-space: pre-line; }
+.pics { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; border-radius: 14px; background: #F4EEE7; }
+.pics img { width: 100%; flex-shrink: 0; scroll-snap-align: center; height: 42vh; object-fit: contain; }
+</style>
+</head>
+<body>
+<div id="app" v-cloak>
+
+  <div v-if="problem" class="page center">
+    <img src="images/group/bag.webp" alt="">
+    <h1>{{ problem.title }}</h1>
+    <p class="small">{{ problem.text }}</p>
+    <button v-if="problem.retry" class="btn" @click="start">再試一次</button>
+    <a v-else class="link" href="./">逛何媽媽的店</a>
+  </div>
+
+  <div v-else-if="!group" class="page center"><img src="images/group/bag.webp" alt=""><p>正在打開團購…</p></div>
+
+  <!-- 窗口 -->
+  <main v-else-if="group.totals" class="page">
+    <header class="head-off" :style="open ? 'background:var(--red)' : ''">
+      <span class="badge" :class="{ off: !open }">{{ open ? '揪團中' : '已結團' }}</span>
+      <h1>{{ group.name }}</h1>
+      <p>窗口頁・{{ group.lead }}{{ open ? '・還在收單，數字會變' : '' }}</p>
+    </header>
+    <div class="pad stack">
+      <section class="card stack">
+        <div class="row mid"><h2 class="red">總數表</h2><button class="link" @click="refresh" :disabled="loading">{{ loading ? '更新中…' : '重新整理' }}</button></div>
+        <p v-if="!group.totals.length" class="small">還沒有人跟團。</p>
+        <div v-for="t in group.totals" class="row"><span>{{ t['品名'] }} <span class="small">{{ t['規格'] }}</span></span><span><b>{{ t['數量'] }}</b> 份・{{ money(t['小計']) }}</span></div>
+        <div v-if="group.adjust" class="row"><span>{{ group.adjustNote || '調整' }}</span><span>{{ signed(group.adjust) }}</span></div>
+        <div class="row" style="border-top:1px solid var(--line);padding-top:10px"><b>{{ leadSum.people }} 人・{{ leadSum.count }} 份</b><b class="red" style="font-size:24px">{{ money(group.total) }}</b></div>
+        <p class="small">這是要交給何媽媽的總金額。</p>
+      </section>
+      <div><h2 class="red">分袋表（一人一袋）</h2><p class="small">收到錢就打勾。勾選只記在這支手機，給你自己看。</p></div>
+      <p v-if="leadSum.people" class="card row"><b>已收 {{ money(leadSum.paid) }}</b><span>同事共 {{ money(group.subtotal) }}</span></p>
+      <div class="bags">
+        <section v-for="b in group.bags" :key="b.name" class="one">
+          <div class="row"><h3>{{ b.name }}</h3><b class="red">{{ money(b.total) }}</b></div>
+          <span v-for="it in b.items">{{ it['品名'] }} ×&nbsp;{{ it['數量'] }}<span v-if="it['備註']" class="red">（{{ it['備註'] }}）</span></span>
+          <label v-if="b.total || paid[b.name] != null" class="pay" :class="{ yes: paid[b.name] === b.total, fix: paid[b.name] != null && paid[b.name] !== b.total }">
+            <input type="checkbox" :checked="paid[b.name] === b.total" @change="tick(b, $event.target)">{{ paidText(paid[b.name], b.total) }}
+          </label>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <!-- 同事：已結團 -->
+  <main v-else-if="!open" class="page">
+    <header class="head-off">
+      <span class="badge off">已結團</span>
+      <h1>{{ group.name }}</h1>
+      <p>{{ group.members.length }} 人跟團，何媽媽備貨中</p>
+    </header>
+    <div class="pad stack">
+      <p v-if="Object.values(drafts).some(d => Object.keys(d.qty).length)" class="msg" role="alert">你有還沒送出的內容，沒有算進這團。想加買，請跟 {{ group.lead }} 說。</p>
+      <section class="card stack">
+        <h2>接下來</h2>
+        <ol class="steps">
+          <li class="ok"><i>✓</i>收單結束</li>
+          <li class="now"><i>2</i>何媽媽叫貨、裝袋</li>
+          <li><i>3</i>送到 {{ group.place || '辦公室' }}，找 {{ group.lead }} 拿袋子</li>
+        </ol>
+      </section>
+      <paper-bag v-for="b in group.bags" :key="b.member" :name="b.name" :lines="savedLines(b)" :label="'要給 ' + group.lead" :total="b.total"></paper-bag>
+      <p v-if="!group.bags.length" class="card">這支手機沒有跟團紀錄。如果你是用別的手機或瀏覽器填的，請用原本那個打開，或問 {{ group.lead }}。</p>
+      <p class="small" style="text-align:center">這團已經結束，不能再改。<br>想加買，請跟 {{ group.lead }} 說。</p>
+    </div>
+  </main>
+
+  <!-- 同事：跟團成功 -->
+  <main v-else-if="view === 'done' && saved" class="page done">
+    <span class="badge">{{ firstTime ? '跟團成功' : '改好了' }}</span>
+    <h1 v-if="firstTime">你是第 <span>{{ saved.position }}</span> 位<br>跟團的！</h1>
+    <h1 v-else>袋子更新好了</h1>
+    <p>{{ group.name }}</p>
+    <paper-bag :name="saved.name" :lines="savedLines(saved)" :label="'共 ' + saved.count + ' 份'" :total="saved.total"></paper-bag>
+    <p>何媽媽會裝成一袋、寫上名字，送到辦公室。<br>錢交給 {{ group.lead }} 就好。</p>
+    <button class="btn white" @click="toShop">看大家買什麼</button>
+    <button class="link" @click="go('bag')">改我的袋子</button>
+    <button class="link" @click="addBag">幫別人多填一袋</button>
+  </main>
+
+  <!-- 同事：我的袋子 -->
+  <main v-else-if="view === 'bag'" class="page pad stack">
+    <div class="row mid"><button class="link" style="padding-left:0" @click="toShop">← 繼續挑</button><b class="red">{{ group.name }}</b></div>
+    <div v-if="members.length > 1" class="who">
+      <button v-for="(m, i) in members" :key="m" :class="{ on: m === member }" @click="pick(m)">{{ nameOf(m) || '第 ' + (i + 1) + ' 袋' }}{{ drafts[m] ? '（還沒送出）' : '' }}</button>
+    </div>
+    <paper-bag :name="bag.name || '你的名字'" :lines="lines" :label="'共 ' + count + ' 份'" :total="total" :empty="saved ? '袋子空了。按下面的按鈕，就會退出這團。' : '袋子還是空的，先去挑幾樣吧。'">
+      <template #default="{ line }">
+        <div class="qty">
+          <button class="less" @click="change(line.id, -1)" :aria-label="line.name + ' 減少一份'">−</button><span>{{ line.qty }}</span>
+          <button @click="change(line.id, 1)" :disabled="line.qty >= limit(line.id)" :aria-label="line.name + ' 增加一份'">＋</button>
+        </div>
+      </template>
+    </paper-bag>
+    <label class="field" style="margin-top:8px">袋子上要寫的名字
+      <input :value="bag.name" @input="rename($event.target.value)" maxlength="30" autocomplete="off" placeholder="例如：小美"></label>
+    <p class="small">只要名字，不用電話和地址。名字會讓同團的人看到，買了什麼只有你、{{ group.lead }} 和何媽媽看得到。<a href="privacy.html" target="_blank" class="small">隱私權政策</a></p>
+    <p v-if="error" class="msg" role="alert">{{ error }}</p>
+    <button class="btn" @click="send" :disabled="sending || !drafts[member] || (!count && !saved)">{{ sendLabel }}</button>
+    <p class="small" style="text-align:center">這團結束之前，用同一支手機都可以回來改。</p>
+    <button v-if="saved && !drafts[member]" class="link" @click="addBag">幫別人多填一袋</button>
+  </main>
+
+  <!-- 同事：挑東西 -->
+  <main v-else class="page" style="padding-bottom:110px">
+    <header class="hero">
+      <div class="words">
+        <span class="badge">揪團中</span>
+        <h1>{{ group.name }}</h1>
+        <p class="where">窗口 {{ group.lead }}{{ group.place ? '・送到 ' + group.place : '' }}</p>
+        <p v-if="group.members.length"><span class="num">{{ group.members.length }}</span>人已跟團</p>
+        <p v-else style="font-size:18px;font-weight:700;color:var(--gold)">來當第一個跟團的人！</p>
+        <div class="names">
+          <span v-for="n in shownNames" :key="n">{{ n }}</span>
+          <button v-if="shownNames.length < group.members.length" @click="allNames = true">還有 {{ group.members.length - shownNames.length }} 人</button>
+        </div>
+      </div>
+      <img src="images/group/hero.webp" alt="" width="1200" height="800">
+    </header>
+    <div class="pad stack">
+      <p v-if="notice" class="msg" role="status">{{ notice }}</p>
+      <template v-if="top.length">
+        <h2 class="red">本團人氣前 {{ top.length }} 名</h2>
+        <div class="top3">
+          <button v-for="p in top" :key="p.id" @click="look(p)"><img :src="photo(p)" alt="">{{ p.name }}<span class="red">團內 {{ group.counts[p.id] }} 份</span></button>
+        </div>
+      </template>
+      <nav class="cats" ref="cats"><button v-for="c in cats" :key="c" :class="{ on: c === cat }" @click="setCat(c)">{{ c }}</button></nav>
+      <div v-for="p in shown" :key="p.id" class="item" :class="{ gone: p.soldOut }">
+        <button class="see" @click="look(p)">
+          <img :src="photo(p)" alt="" loading="lazy">
+          <span><b>{{ p.name }}</b><span class="meta">{{ [p.spec, p.portion].filter(Boolean).join('・') }}</span>
+            <span v-if="group.counts[p.id]" class="meta red">團內 {{ group.counts[p.id] }} 份</span>
+            <span class="price">{{ p.price > 0 ? money(p.price) : '時價' }}</span></span>
+        </button>
+        <qty-box :p="p"></qty-box>
+      </div>
+    </div>
+    <div v-if="count || (saved && drafts[member])" class="bar">
+      <button @click="go('bag')">
+        <span><small>{{ bag.name ? bag.name + '的袋子' : '我的袋子' }}・{{ count }} 份{{ drafts[member] ? '・還沒送出' : '・已跟團' }}</small><b>{{ money(total) }}</b></span>
+        <span class="go">{{ drafts[member] ? '去送出 ›' : '看袋子 ›' }}</span>
+      </button>
+    </div>
+  </main>
+
+  <!-- 商品詳情 -->
+  <div v-if="item && group && open && !group.totals" class="shade" @click.self="back">
+    <section class="sheet" role="dialog" aria-modal="true" :aria-label="item.name">
+      <div class="in stack">
+        <div class="pics"><img v-for="src in (item.images.length ? item.images : [photo(item)])" :key="src" :src="src" :alt="item.name"></div>
+        <h2>{{ item.name }}</h2>
+        <p class="small">{{ [item.brand, item.spec, item.portion].filter(Boolean).join('・') }}</p>
+        <p v-if="item.intro">{{ item.intro }}</p>
+        <p v-if="item.cooking"><b>料理方式</b><br>{{ item.cooking }}</p>
+        <p v-if="item.storage"><b>保存方式</b><br>{{ item.storage }}</p>
+      </div>
+      <div class="foot row mid">
+        <b class="red" style="font-size:22px">{{ item.price > 0 ? money(item.price) : '時價' }}</b>
+        <div style="display:flex;gap:14px;align-items:center"><qty-box :p="item"></qty-box><button class="link" @click="back">關閉</button></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script type="text/x-template" id="bag-tpl">
+  <section class="bag">
+    <div class="art"><img src="images/group/bag.webp" alt=""><div class="tag" :style="{ fontSize: size }">{{ name }}</div></div>
+    <div class="slip">
+      <p v-if="!lines.length" class="small">{{ empty }}</p>
+      <div v-for="l in lines" :key="l.id" class="row mid">
+        <span>{{ l.name }}<template v-if="!$slots.default"> ×&nbsp;{{ l.qty }}</template><span v-if="l.note" class="red">（{{ l.note }}）</span><br v-if="$slots.default"><span v-if="$slots.default" class="small">{{ money(l.price) }}，小計 {{ money(l.subtotal) }}</span></span>
+        <slot :line="l"><span>{{ money(l.subtotal) }}</span></slot>
+      </div>
+      <div class="row sum"><span>{{ label }}</span><span>{{ money(total) }}</span></div>
+    </div>
+  </section>
+</script>
+
+<script type="text/x-template" id="qty-tpl">
+  <span v-if="p.soldOut && !s.qtyOf(p.id)" class="small">目前缺貨中</span>
+  <span v-else-if="!(p.price > 0) && !s.qtyOf(p.id)" class="small">請問何媽媽</span>
+  <div v-else class="qty">
+    <template v-if="s.qtyOf(p.id)"><button class="less" @click="s.change(p.id, -1)" :aria-label="p.name + ' 減少一份'">−</button><span>{{ s.qtyOf(p.id) }}</span></template>
+    <button @click="s.change(p.id, 1)" :disabled="s.qtyOf(p.id) >= s.limit(p.id)" :aria-label="p.name + ' 增加一份'">＋</button>
+  </div>
+</script>
+
+<script>
+const { createApp, ref, reactive, computed, provide, nextTick } = Vue;
+const S = HomamaShop;
+// 和 index.html 用同樣的兩個接口：API_URL 讀商品，ORDER_URL 是收單程式（團購的規則見 apps/order-intake/README.md）。
+const API_URL = "https://script.google.com/macros/s/AKfycbyl_cG6TrIDoAg4OoTz_-bsiVxxhp4R7IQ8e5s2Okw_ZK_9lJ_fJhDu5g309sA_U4t_/exec";
+const ORDER_URL = "https://script.google.com/macros/s/AKfycbxOyx58F5b6gCeck-AbrZ3rKWdfXkcmZRJYAuKnpAz4Ya-jm747C9Oo-kSELmM9KlotAg/exec";
+
+// 這支手機記住的：上次的名字；每一團的跟團碼（哪幾袋是我的）、還沒送出的袋子、窗口的已付勾選。最多留 20 團。
+const code = S.readGroupCode(location.hash);
+const STORE = 'homama-group-v1';
+const store = (() => {
+  let v = null;
+  try { v = JSON.parse(localStorage.getItem(STORE)); } catch (e) { /* 讀不到就當新的 */ }
+  return v && Array.isArray(v.groups) ? v : { name: '', groups: [] };
+})();
+const mine = reactive(store.groups.find(g => g.code === code) || { code, members: [], drafts: {}, paid: {} });
+const save = () => {
+  store.groups = [mine, ...store.groups.filter(g => g.code !== code)].slice(0, 20);
+  try { localStorage.setItem(STORE, JSON.stringify(store)); } catch (e) { /* 私密模式存不了，這次還是能跟團 */ }
+};
+const newMember = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
+const getJson = async (url, options) => {
+  const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), 45000);
+  try { return await (await fetch(url, { ...options, signal: ctrl.signal })).json(); } finally { clearTimeout(timer); }
+};
+
+const app = createApp({
+  setup() {
+    const group = ref(null), products = ref([]), settings = ref({}), problem = ref(null);
+    const view = ref('shop'), item = ref(null), cat = ref(''), cats = ref(null), allNames = ref(false);
+    const notice = ref(''), error = ref(''), sending = ref(false), loading = ref(false), firstTime = ref(false);
+    const open = computed(() => group.value.state === '收單中');
+
+    // ===== 袋子 =====
+    // 沒改過的袋子看收單程式回傳的；改過還沒送出的放在 drafts。
+    if (!mine.members.length) mine.members.push(newMember());
+    const member = ref(mine.members.find(m => mine.drafts[m]) || mine.members[0]); // 先開還沒送出的那一袋
+    const savedOf = m => (group.value && group.value.bags || []).find(b => b.member === m) || null;
+    const saved = computed(() => savedOf(member.value));
+    const bag = computed(() => mine.drafts[member.value] ||
+      (saved.value ? { name: saved.value.name, qty: S.bagQty(saved.value) } : { name: member.value === mine.members[0] ? store.name : '', qty: {} }));
+    const nameOf = m => (mine.drafts[m] || savedOf(m) || {}).name;
+    const lines = computed(() => S.bagLines(bag.value.qty, saved.value, products.value));
+    const count = computed(() => lines.value.reduce((s, l) => s + l.qty, 0));
+    const total = computed(() => lines.value.reduce((s, l) => s + l.subtotal, 0));
+    const qtyOf = id => bag.value.qty[id] || 0;
+    const limit = id => S.bagLimit(id, saved.value, products.value);
+    const edit = (name, qty) => {
+      if (sending.value) return;
+      error.value = ''; notice.value = '';
+      const was = saved.value, old = was ? S.bagQty(was) : {}, ids = Object.keys(qty);
+      const same = name === (was ? was.name : '') && ids.length === Object.keys(old).length && ids.every(id => qty[id] === old[id]);
+      if (same || (!was && !ids.length && !name)) delete mine.drafts[member.value];
+      else mine.drafts[member.value] = { name, qty };
+      save();
+    };
+    const change = (id, by) => {
+      const qty = { ...bag.value.qty }, n = qtyOf(id) + by;
+      if (by > 0 && n > limit(id)) return;
+      if (n > 0) qty[id] = n; else delete qty[id];
+      edit(bag.value.name, qty);
+    };
+    const rename = name => edit(name, bag.value.qty);
+    const pick = m => { if (!sending.value) { member.value = m; error.value = ''; } };
+    const addBag = () => {
+      const blank = mine.members.find(m => !savedOf(m) && !mine.drafts[m]);
+      if (!blank) mine.members.push(newMember());
+      pick(blank || mine.members[mine.members.length - 1]);
+      save(); toShop();
+      notice.value = '這是另一袋。挑好之後，填對方的名字。';
+    };
+    const sendLabel = computed(() => sending.value ? '送出中…' : !count.value && saved.value ? '退出這團' : saved.value ? (mine.drafts[member.value] ? '確定修改' : '已經跟團了') : '確定跟團');
+
+    const send = async () => {
+      if (sending.value) return;
+      const m = member.value, name = bag.value.name.trim(), before = saved.value;
+      if (!name) { error.value = '請填袋子上要寫的名字。'; return; }
+      sending.value = true; error.value = '';
+      save();
+      try {
+        // 不設 Content-Type，瀏覽器就不會先送 CORS 預檢。重送同一袋結果一樣，不會變兩份。
+        const res = await getJson(ORDER_URL, { method: 'POST', body: JSON.stringify({ group: code, member: m, name, items: lines.value.map(l => ({ id: l.id, qty: l.qty })) }) });
+        if (res.status === 'ok') {
+          // 回傳只有這一袋，其他袋子保留
+          const others = group.value.bags.filter(b => b.member !== m);
+          group.value = { ...res.group, bags: [...others, ...res.group.bags] };
+          delete mine.drafts[m];
+          if (m === mine.members[0]) store.name = name;
+          save();
+          const now = savedOf(m);
+          if (now && now.count) { firstTime.value = !before || !before.count; go('done', true); }
+          else { toShop(); notice.value = '已經退出這團。想再跟，重新挑就可以。'; }
+        } else if (res.status === 'name_taken') error.value = '這團已經有「' + name + '」了。請加上姓或部門，例如「會計' + name + '」。\n如果那一袋就是你填的，請用原本的手機或瀏覽器改。';
+        else if (res.status === 'unavailable') {
+          const names = res.ids.map(id => (lines.value.find(l => l.id === id) || { name: id }).name), qty = { ...bag.value.qty };
+          await load(); // 何媽媽可能剛扣掉缺貨的，用最新的袋子來比
+          res.ids.forEach(id => { const old = S.bagQty(savedOf(m))[id]; if (old) qty[id] = old; else delete qty[id]; });
+          mine.drafts[m] = { name, qty }; save();
+          error.value = '剛剛賣完了：' + names.join('、') + '。袋子已經調整，請看一下再送出。';
+        } else if (res.status === 'group_closed') {
+          await load(); // 換成已結團的畫面，沒送出的留在 drafts，畫面會提醒
+        } else if (res.status === 'finished' || res.status === 'not_found') stop(res);
+        else if (res.status === 'closed') error.value = '何媽媽現在暫停收單，請先跟 ' + group.value.lead + ' 說。';
+        else error.value = (res.errors || [res.message || '沒有送出，請再按一次。']).join('\n');
+      } catch (e) {
+        error.value = '網路不穩，可能沒有送出。請再按一次，不會變成兩份。';
+      } finally { sending.value = false; }
+    };
+
+    // ===== 讀資料 =====
+    const stop = res => {
+      problem.value = res.status === 'finished' ? { title: '這團已完成，謝謝！', text: res.name + '。下次開團再一起買。' }
+        : res.status === 'not_found' ? { title: '找不到這一團', text: '連結可能不完整，或這團已經取消。請跟窗口要一次連結。' }
+        : { title: '暫時打不開', text: res.message || '請稍後再試。', retry: true };
+    };
+    let loadedAt = 0;
+    const load = async () => {
+      const res = await getJson(ORDER_URL + '?group=' + code + '&me=' + mine.members.join(','));
+      if (res.status !== 'ok') return stop(res);
+      group.value = res.group; loadedAt = Date.now();
+      document.title = res.group.name + '｜何媽媽辦公室團購';
+    };
+    const start = async () => {
+      problem.value = null;
+      if (!code) return stop({ status: 'not_found' });
+      try {
+        const menu = getJson(API_URL).then(d => {
+          if (d.status !== 'ok') throw new Error(d.message);
+          products.value = S.mapProducts(d.products); settings.value = S.mapSettings(d.settings);
+          cat.value = cat.value || (products.value[0] || {}).cat;
+        });
+        await Promise.all([menu, load()]);
+      } catch (e) { stop({ message: '網路不穩，請檢查網路後再試。' }); }
+    };
+    const refresh = async () => {
+      if (loading.value || sending.value) return;
+      loading.value = true;
+      try { await load(); } catch (e) { /* 留著原本的畫面 */ } finally { loading.value = false; }
+    };
+    // 從 LINE 切回來時更新人數和團的狀態
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && group.value && !problem.value && Date.now() - loadedAt > 60000) refresh(); });
+    window.addEventListener('hashchange', () => location.reload());
+
+    // ===== 換頁：手機返回鍵回上一個畫面，不會離開團購 =====
+    const show = s => { view.value = s.v; item.value = products.value.find(p => p.id === s.id) || null; document.body.style.overflow = item.value ? 'hidden' : ''; };
+    const go = (v, replace, id) => {
+      const d = (history.state || {}).d || 0, s = { v, id, d: replace ? d : d + 1 };
+      history[replace ? 'replaceState' : 'pushState'](s, '');
+      show(s);
+      if (!id) window.scrollTo(0, 0);
+    };
+    const toShop = () => { const d = (history.state || {}).d || 0; if (d) history.go(-d); else go('shop', true); };
+    history.replaceState({ v: 'shop', d: 0 }, '');
+    window.addEventListener('popstate', e => show(e.state || { v: 'shop' }));
+    const look = p => go('shop', false, p.id);
+    const back = () => history.back();
+    const setCat = c => { cat.value = c; nextTick(() => cats.value.scrollIntoView()); };
+
+    // ===== 窗口：誰付了（只記在這支手機）=====
+    const tick = (b, box) => {
+      if (mine.paid[b.name] === b.total) delete mine.paid[b.name]; else mine.paid[b.name] = b.total;
+      box.checked = mine.paid[b.name] === b.total;
+      save();
+    };
+    const leadSum = computed(() => group.value.bags.reduce((s, b) => ({ people: s.people + (b.count ? 1 : 0), count: s.count + b.count, paid: s.paid + (mine.paid[b.name] || 0) }), { people: 0, count: 0, paid: 0 }));
+
+    provide('s', { qtyOf, limit, change });
+    start();
+    return {
+      group, problem, open, view, item, cat, cats: computed(() => [...new Set(products.value.map(p => p.cat))]),
+      shown: computed(() => products.value.filter(p => p.cat === cat.value)),
+      top: computed(() => S.topProducts(group.value.counts, products.value, 3)),
+      shownNames: computed(() => allNames.value || group.value.members.length <= 6 ? group.value.members : group.value.members.slice(0, 5)),
+      photo: p => p.image || settings.value.default_prod_img || 'images/group/bag.webp',
+      savedLines: b => b.items.map(it => ({ id: it.id, name: it['品名'], qty: it['數量'], price: it['單價'], subtotal: it['小計'], note: it['備註'] })),
+      signed: n => (n < 0 ? '-' : '+') + S.money(Math.abs(n)),
+      money: S.money, paidText: S.paidText, paid: mine.paid, members: mine.members, drafts: computed(() => mine.drafts),
+      allNames, notice, error, sending, loading, firstTime, member, saved, bag, nameOf, lines, count, total, limit, change, rename, pick, addBag, sendLabel,
+      send, start, refresh, go, toShop, look, back, setCat, tick, leadSum
+    };
+  }
+});
+app.component('paper-bag', {
+  props: ['name', 'lines', 'label', 'total', 'empty'], template: '#bag-tpl', methods: { money: S.money },
+  // 名牌放得下：名字越長字越小
+  computed: { size() { const n = this.name.length; return n <= 3 ? '42px' : n <= 5 ? '28px' : n <= 10 ? '22px' : '15px'; } }
+});
+app.component('qty-box', { props: ['p'], inject: ['s'], template: '#qty-tpl' });
+app.mount('#app');
+</script>
+</body>
+</html>
