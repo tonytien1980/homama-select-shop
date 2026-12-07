@@ -6,20 +6,22 @@
 <meta name="robots" content="noindex">
 <!-- 連結碼在 # 後面：不會送到網站主機，也不會從來源網址傳給別的網站 -->
 <meta name="referrer" content="origin">
-<meta name="theme-color" content="#A8321F">
+<meta name="theme-color" content="#FCE8CF">
 <title>何媽媽辦公室團購</title>
 <!-- LINE 貼連結時的名片。每一團都一樣，所以不寫團名 -->
 <meta property="og:type" content="website">
 <meta property="og:title" content="揪團中！何媽媽辦公室團購">
 <meta property="og:description" content="選好、填名字就跟團。一人一袋，送到辦公室。">
-<meta property="og:image" content="https://tonytien1980.github.io/homama-select-shop/images/group/hero.webp">
+<meta property="og:image" content="https://tonytien1980.github.io/homama-select-shop/images/group/og.jpg">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- 芫荽：繁體手寫字，只用在袋子上的名字 -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Iansui&display=swap">
+<link rel="stylesheet" href="themes/themes.css">
 <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
 <script src="shop.js"></script>
 <style>
-:root { --red: #A8321F; --gold: #F2C14E; --kraft: #C99A6B; --kraft-dark: #8B5E34; --cream: #FFF6EC; --ink: #2B1D14; --soft: #6B5444; --line: #E8DCCB; --green: #2F6B3A; }
+/* 會隨佈景變的顏色在 themes/themes.css，這裡只有固定的 */
+:root { --gold: #F2C14E; --kraft: #C99A6B; --kraft-dark: #8B5E34; --cream: #FFF6EC; --ink: #2B1D14; --soft: #6B5444; --line: #E8DCCB; --green: #2F6B3A; }
 * { box-sizing: border-box; }
 [v-cloak] { display: none; }
 body { margin: 0; background: var(--cream); color: var(--ink); font: 16px/1.5 -apple-system, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif; overflow-wrap: anywhere; }
@@ -34,28 +36,26 @@ button:disabled { cursor: not-allowed; }
 .row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 .row > :last-child { white-space: nowrap; }
 .mid { align-items: center; }
-.badge { align-self: flex-start; font-size: 13px; font-weight: 700; padding: 3px 12px; border-radius: 99px; background: var(--gold); color: #5A3A00; }
+.badge { align-self: flex-start; font-size: 13px; font-weight: 700; padding: 3px 12px; border-radius: 99px; background: var(--badge); color: var(--badge-ink); }
 .badge.off { background: var(--line); color: var(--ink); }
 .small { font-size: 14px; color: var(--soft); }
-.red { color: var(--red); }
+.main { color: var(--main); }
 .card { background: #fff; border-radius: 14px; padding: 14px 16px; }
-.btn { display: block; width: 100%; padding: 14px; border-radius: 14px; font-size: 18px; font-weight: 900; text-align: center; background: var(--red); color: #fff; }
+.btn { display: block; width: 100%; padding: 14px; border-radius: 14px; font-size: 18px; font-weight: 900; text-align: center; background: var(--main); color: #fff; }
 .btn:disabled { background: #B9A99B; }
-.btn.white { background: #fff; color: var(--red); }
+.btn.on-head { background: var(--head-btn); color: var(--head-btn-ink); }
 .link { color: var(--soft); text-decoration: underline; padding: 10px; }
 .msg { background: #FFE9C7; border-radius: 12px; padding: 12px 14px; font-size: 15px; white-space: pre-line; }
 
-.hero { position: relative; background: var(--red); color: #fff; overflow: hidden; }
+.hero, .done, .head-off.open { background: var(--head); color: var(--head-ink); }
 .hero .words { padding: 22px 20px 0; display: flex; flex-direction: column; gap: 6px; }
 .hero h1 { font-size: 27px; font-weight: 900; line-height: 1.25; }
-.hero .where { font-size: 15px; color: #FBE3DA; }
-.hero .num { font-size: 34px; font-weight: 900; color: var(--gold); line-height: 1.1; margin-right: 8px; }
+.hero .where { font-size: 15px; color: var(--head-soft); }
+.hero .num { font-size: 34px; font-weight: 900; color: var(--pop); line-height: 1.1; margin-right: 8px; }
 .names { display: flex; flex-wrap: wrap; gap: 6px; }
-.names span, .names button { font-size: 14px; font-weight: 700; background: #fff; color: var(--red); padding: 3px 11px; border-radius: 99px; }
-.names button { background: #C9473A; color: #fff; }
-/* 圖的上面三分之一是空的紅底，往上收；遮罩讓圖的紅色和頁面的紅色接起來 */
-.hero img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; margin-top: -15%; pointer-events: none; -webkit-mask-image: linear-gradient(transparent 12%, #000 30%); mask-image: linear-gradient(transparent 12%, #000 30%); }
-.hero .words { position: relative; z-index: 1; }
+.names span, .names button { font-size: 14px; font-weight: 700; background: #fff; color: var(--main); padding: 3px 11px; border-radius: 99px; }
+.names button { background: none; color: inherit; box-shadow: inset 0 0 0 1px currentColor; }
+.hero img { display: block; width: 100%; height: auto; margin-top: 8px; pointer-events: none; }
 
 .top3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .top3 button { background: #fff; border-radius: 12px; padding: 8px; text-align: left; font-size: 13px; line-height: 1.3; font-weight: 700; display: flex; flex-direction: column; gap: 4px; border: 2px solid transparent; }
@@ -70,12 +70,12 @@ button:disabled { cursor: not-allowed; }
 .item img { width: 80px; height: 80px; border-radius: 10px; object-fit: cover; flex-shrink: 0; background: #EAD7C3; }
 .item b { display: block; line-height: 1.3; }
 .item .meta { display: block; font-size: 13px; color: var(--soft); }
-.item .meta.red { color: var(--red); font-weight: 700; }
-.item .price { font-size: 18px; font-weight: 900; color: var(--red); }
+.item .meta.main { color: var(--main); font-weight: 700; }
+.item .price { font-size: 18px; font-weight: 900; color: var(--main); }
 .gone img { filter: grayscale(1); opacity: .6; }
 .gone b, .gone .price { color: #9A8E84; }
 .qty { display: flex; align-items: center; flex-shrink: 0; }
-.qty button { width: 40px; height: 40px; border-radius: 50%; background: var(--red); color: #fff; font-size: 22px; line-height: 1; }
+.qty button { width: 40px; height: 40px; border-radius: 50%; background: var(--main); color: #fff; font-size: 22px; line-height: 1; }
 .qty button.less { background: var(--line); color: var(--ink); }
 .qty button:disabled { background: #E5DFD8; color: #A99F95; }
 .qty span { min-width: 30px; text-align: center; font-weight: 900; }
@@ -91,19 +91,19 @@ button:disabled { cursor: not-allowed; }
 .bag .tag { position: absolute; left: 12%; right: 11%; top: 50%; height: 26%; display: flex; align-items: center; justify-content: center; text-align: center; overflow: hidden; font-family: Iansui, "PingFang TC", sans-serif; color: var(--ink); line-height: 1.05; }
 .bag .slip { position: relative; margin-top: -8px; background: #FFFDF8; color: var(--ink); border-radius: 12px; padding: 14px 16px; box-shadow: 0 4px 0 var(--kraft); display: flex; flex-direction: column; gap: 10px; }
 .bag .sum { border-top: 1px solid var(--line); padding-top: 10px; font-weight: 900; }
-.bag .sum > :last-child { font-size: 24px; color: var(--red); }
+.bag .sum > :last-child { font-size: 24px; color: var(--main); }
 .who { display: flex; flex-wrap: wrap; gap: 8px; }
 .who button { min-height: 40px; padding: 6px 14px; border-radius: 99px; background: #fff; border: 2px solid var(--line); }
 .who button.on { border-color: var(--kraft-dark); font-weight: 700; }
 .field { display: flex; flex-direction: column; gap: 6px; font-weight: 700; }
 .field input { font-size: 18px; font-weight: 400; padding: 12px; border: 2px solid var(--kraft); border-radius: 12px; background: #fff; width: 100%; }
 
-.done { background: var(--red); color: #fff; padding: 36px 24px 28px; display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
+.done .in { padding: 32px 24px 28px; display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
 .done h1 { font-size: 34px; font-weight: 900; line-height: 1.3; }
-.done h1 span { color: var(--gold); }
+.done h1 span { color: var(--pop); }
 .done .bag { width: 100%; max-width: 330px; text-align: left; }
 .done .badge { align-self: center; }
-.done .link { color: #FBE3DA; }
+.done .link { color: var(--head-soft); }
 .head-off { background: var(--soft); color: #fff; padding: 22px 20px; display: flex; flex-direction: column; gap: 6px; }
 .head-off h1 { font-size: 25px; font-weight: 900; line-height: 1.3; }
 .steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
@@ -120,7 +120,7 @@ button:disabled { cursor: not-allowed; }
 .bags h3 { font-size: 18px; }
 .bags .pay { margin-top: auto; min-height: 44px; display: flex; align-items: center; gap: 8px; font-weight: 700; color: var(--soft); cursor: pointer; }
 .bags .pay.yes { color: var(--green); }
-.bags .pay.fix { color: var(--red); }
+.bags .pay.fix { color: var(--main); }
 .bags .pay input { width: 20px; height: 20px; flex-shrink: 0; accent-color: var(--green); }
 
 .shade { position: fixed; inset: 0; z-index: 20; background: rgba(43, 29, 20, .55); display: flex; align-items: flex-end; justify-content: center; }
@@ -147,26 +147,26 @@ button:disabled { cursor: not-allowed; }
 
   <!-- 窗口 -->
   <main v-else-if="group.totals" class="page">
-    <header class="head-off" :style="open ? 'background:var(--red)' : ''">
+    <header class="head-off" :class="{ open }">
       <span class="badge" :class="{ off: !open }">{{ open ? '揪團中' : '已結團' }}</span>
       <h1>{{ group.name }}</h1>
       <p>窗口頁・{{ group.lead }}{{ open ? '・還在收單，數字會變' : '' }}</p>
     </header>
     <div class="pad stack">
       <section class="card stack">
-        <div class="row mid"><h2 class="red">總數表</h2><button class="link" @click="refresh" :disabled="loading">{{ loading ? '更新中…' : '重新整理' }}</button></div>
+        <div class="row mid"><h2 class="main">總數表</h2><button class="link" @click="refresh" :disabled="loading">{{ loading ? '更新中…' : '重新整理' }}</button></div>
         <p v-if="!group.totals.length" class="small">還沒有人跟團。</p>
         <div v-for="t in group.totals" class="row"><span>{{ t['品名'] }} <span class="small">{{ t['規格'] }}</span></span><span><b>{{ t['數量'] }}</b> 份・{{ money(t['小計']) }}</span></div>
         <div v-if="group.adjust" class="row"><span>{{ group.adjustNote || '調整' }}</span><span>{{ signed(group.adjust) }}</span></div>
-        <div class="row" style="border-top:1px solid var(--line);padding-top:10px"><b>{{ leadSum.people }} 人・{{ leadSum.count }} 份</b><b class="red" style="font-size:24px">{{ money(group.total) }}</b></div>
+        <div class="row" style="border-top:1px solid var(--line);padding-top:10px"><b>{{ leadSum.people }} 人・{{ leadSum.count }} 份</b><b class="main" style="font-size:24px">{{ money(group.total) }}</b></div>
         <p class="small">這是要交給何媽媽的總金額。</p>
       </section>
-      <div><h2 class="red">分袋表（一人一袋）</h2><p class="small">收到錢就打勾。勾選只記在這支手機，給你自己看。</p></div>
+      <div><h2 class="main">分袋表（一人一袋）</h2><p class="small">收到錢就打勾。勾選只記在這支手機，給你自己看。</p></div>
       <p v-if="leadSum.people" class="card row"><b>已收 {{ money(leadSum.paid) }}</b><span>同事共 {{ money(group.subtotal) }}</span></p>
       <div class="bags">
         <section v-for="b in group.bags" :key="b.name" class="one">
-          <div class="row"><h3>{{ b.name }}</h3><b class="red">{{ money(b.total) }}</b></div>
-          <span v-for="it in b.items">{{ it['品名'] }} ×&nbsp;{{ it['數量'] }}<span v-if="it['備註']" class="red">（{{ it['備註'] }}）</span></span>
+          <div class="row"><h3>{{ b.name }}</h3><b class="main">{{ money(b.total) }}</b></div>
+          <span v-for="it in b.items">{{ it['品名'] }} ×&nbsp;{{ it['數量'] }}<span v-if="it['備註']" class="main">（{{ it['備註'] }}）</span></span>
           <label v-if="b.total || paid[b.name] != null" class="pay" :class="{ yes: paid[b.name] === b.total, fix: paid[b.name] != null && paid[b.name] !== b.total }">
             <input type="checkbox" :checked="paid[b.name] === b.total" @change="tick(b, $event.target)">{{ paidText(paid[b.name], b.total) }}
           </label>
@@ -199,21 +199,21 @@ button:disabled { cursor: not-allowed; }
   </main>
 
   <!-- 同事：跟團成功 -->
-  <main v-else-if="view === 'done' && saved" class="page done">
+  <main v-else-if="view === 'done' && saved" class="page done"><div class="decor"></div><div class="in">
     <span class="badge">{{ firstTime ? '跟團成功' : '改好了' }}</span>
     <h1 v-if="firstTime">你是第 <span>{{ saved.position }}</span> 位<br>跟團的！</h1>
     <h1 v-else>袋子更新好了</h1>
     <p>{{ group.name }}</p>
     <paper-bag :name="saved.name" :lines="savedLines(saved)" :label="'共 ' + saved.count + ' 份'" :total="saved.total"></paper-bag>
     <p>何媽媽會裝成一袋、寫上名字，送到辦公室。<br>錢交給 {{ group.lead }} 就好。</p>
-    <button class="btn white" @click="toShop">看大家買什麼</button>
+    <button class="btn on-head" @click="toShop">看大家買什麼</button>
     <button class="link" @click="go('bag')">改我的袋子</button>
     <button class="link" @click="addBag">幫別人多填一袋</button>
-  </main>
+  </div></main>
 
   <!-- 同事：我的袋子 -->
   <main v-else-if="view === 'bag'" class="page pad stack">
-    <div class="row mid"><button class="link" style="padding-left:0" @click="toShop">← 繼續挑</button><b class="red">{{ group.name }}</b></div>
+    <div class="row mid"><button class="link" style="padding-left:0" @click="toShop">← 繼續挑</button><b class="main">{{ group.name }}</b></div>
     <div v-if="members.length > 1" class="who">
       <button v-for="(m, i) in members" :key="m" :class="{ on: m === member }" @click="pick(m)">{{ nameOf(m) || '第 ' + (i + 1) + ' 袋' }}{{ drafts[m] ? '（還沒送出）' : '' }}</button>
     </div>
@@ -237,25 +237,26 @@ button:disabled { cursor: not-allowed; }
   <!-- 同事：挑東西 -->
   <main v-else class="page" style="padding-bottom:110px">
     <header class="hero">
+      <div class="decor"></div>
       <div class="words">
         <span class="badge">揪團中</span>
         <h1>{{ group.name }}</h1>
         <p class="where">窗口 {{ group.lead }}{{ group.place ? '・送到 ' + group.place : '' }}</p>
         <p v-if="group.members.length"><span class="num">{{ group.members.length }}</span>人已跟團</p>
-        <p v-else style="font-size:18px;font-weight:700;color:var(--gold)">來當第一個跟團的人！</p>
+        <p v-else style="font-size:18px;font-weight:700;color:var(--pop)">來當第一個跟團的人！</p>
         <div class="names">
           <span v-for="n in shownNames" :key="n">{{ n }}</span>
           <button v-if="shownNames.length < group.members.length" @click="allNames = true">還有 {{ group.members.length - shownNames.length }} 人</button>
         </div>
       </div>
-      <img src="images/group/hero.webp" alt="" width="1200" height="800">
+      <img src="images/group/people.webp" alt="" width="1200" height="595">
     </header>
     <div class="pad stack">
       <p v-if="notice" class="msg" role="status">{{ notice }}</p>
       <template v-if="top.length">
-        <h2 class="red">本團人氣前 {{ top.length }} 名</h2>
+        <h2 class="main">本團人氣前 {{ top.length }} 名</h2>
         <div class="top3">
-          <button v-for="p in top" :key="p.id" @click="look(p)"><img :src="photo(p)" alt="">{{ p.name }}<span class="red">團內 {{ group.counts[p.id] }} 份</span></button>
+          <button v-for="p in top" :key="p.id" @click="look(p)"><img :src="photo(p)" alt="">{{ p.name }}<span class="main">團內 {{ group.counts[p.id] }} 份</span></button>
         </div>
       </template>
       <nav class="cats" ref="cats"><button v-for="c in cats" :key="c" :class="{ on: c === cat }" @click="setCat(c)">{{ c }}</button></nav>
@@ -263,7 +264,7 @@ button:disabled { cursor: not-allowed; }
         <button class="see" @click="look(p)">
           <img :src="photo(p)" alt="" loading="lazy">
           <span><b>{{ p.name }}</b><span class="meta">{{ [p.spec, p.portion].filter(Boolean).join('・') }}</span>
-            <span v-if="group.counts[p.id]" class="meta red">團內 {{ group.counts[p.id] }} 份</span>
+            <span v-if="group.counts[p.id]" class="meta main">團內 {{ group.counts[p.id] }} 份</span>
             <span class="price">{{ p.price > 0 ? money(p.price) : '時價' }}</span></span>
         </button>
         <qty-box :p="p"></qty-box>
@@ -289,7 +290,7 @@ button:disabled { cursor: not-allowed; }
         <p v-if="item.storage"><b>保存方式</b><br>{{ item.storage }}</p>
       </div>
       <div class="foot row mid">
-        <b class="red" style="font-size:22px">{{ item.price > 0 ? money(item.price) : '時價' }}</b>
+        <b class="main" style="font-size:22px">{{ item.price > 0 ? money(item.price) : '時價' }}</b>
         <div style="display:flex;gap:14px;align-items:center"><qty-box :p="item"></qty-box><button class="link" @click="back">關閉</button></div>
       </div>
     </section>
@@ -302,7 +303,7 @@ button:disabled { cursor: not-allowed; }
     <div class="slip">
       <p v-if="!lines.length" class="small">{{ empty }}</p>
       <div v-for="l in lines" :key="l.id" class="row mid">
-        <span>{{ l.name }}<template v-if="!$slots.default"> ×&nbsp;{{ l.qty }}</template><span v-if="l.note" class="red">（{{ l.note }}）</span><br v-if="$slots.default"><span v-if="$slots.default" class="small">{{ money(l.price) }}，小計 {{ money(l.subtotal) }}</span></span>
+        <span>{{ l.name }}<template v-if="!$slots.default"> ×&nbsp;{{ l.qty }}</template><span v-if="l.note" class="main">（{{ l.note }}）</span><br v-if="$slots.default"><span v-if="$slots.default" class="small">{{ money(l.price) }}，小計 {{ money(l.subtotal) }}</span></span>
         <slot :line="l"><span>{{ money(l.subtotal) }}</span></slot>
       </div>
       <div class="row sum"><span>{{ label }}</span><span>{{ money(total) }}</span></div>
@@ -439,6 +440,8 @@ const app = createApp({
       const res = await getJson(ORDER_URL + '?group=' + code + '&me=' + mine.members.join(','));
       if (res.status !== 'ok') return stop(res);
       group.value = res.group; loadedAt = Date.now();
+      document.documentElement.dataset.theme = res.group.theme || '';
+      document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.documentElement).getPropertyValue('--head').trim();
       document.title = res.group.name + '｜何媽媽辦公室團購';
     };
     const start = async () => {

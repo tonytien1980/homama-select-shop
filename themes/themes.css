@@ -1,0 +1,32 @@
+/* 佈景：顏色和節日裝飾只放在這裡，頁面用下面這些名稱，不寫死顏色。
+   加一個節日：複製一段 [data-theme]，改顏色；要掛飾就放一張透明背景的圖在這個資料夾、多寫一行 .decor，
+   再把名稱加進後台 apps/admin/src/Groups.gs 的 GROUP_THEMES（測試會檢查兩邊有沒有對上）。 */
+
+.decor { background: top center / 100% auto no-repeat; }
+
+/* 平常（預設；沒選或認不得的佈景也用這個） */
+:root {
+  --main: #C2500C;        /* 按鈕、價格、標題 */
+  --head: #FCE8CF;        /* 頁首和跟團成功頁的底色 */
+  --head-ink: #2B1D14;    /* 頁首的字 */
+  --head-soft: #6B5444;   /* 頁首比較淡的字 */
+  --pop: #C2500C;         /* 頁首要跳出來的數字 */
+  --badge: #C2500C;       /* 「揪團中」標籤 */
+  --badge-ink: #FFFFFF;
+  --head-btn: #C2500C;    /* 放在頁首底色上的按鈕 */
+  --head-btn-ink: #FFFFFF;
+}
+
+[data-theme="過年"] {
+  --main: #A8321F;
+  --head: #A8321F;
+  --head-ink: #FFFFFF;
+  --head-soft: #FBE3DA;
+  --pop: #F2C14E;
+  --badge: #F2C14E;
+  --badge-ink: #5A3A00;
+  --head-btn: #FFFFFF;
+  --head-btn-ink: #A8321F;
+}
+/* 頁首最上面的掛飾：padding-top 是圖的高度 ÷ 寬度 */
+[data-theme="過年"] .decor { padding-top: 26.7%; background-image: url("newyear.webp"); }
