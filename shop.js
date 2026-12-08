@@ -55,6 +55,11 @@
         return out;
     }
 
+    // 商品清單用的小圖：images/products/X.webp → images/products/small/X.webp（由 make-small-photos.sh 產生）。其他網址照原樣。
+    function smallPhoto(url) { return url.replace(/(\/images\/products\/)([^\/]+\.webp)$/, '$1small/$2'); }
+    // 商品詳情的大圖還沒到之前，先墊著清單已經載好的小圖。
+    function photoUnder(url) { return { background: 'center / contain no-repeat url("' + smallPhoto(url) + '")' }; }
+
     function canBuy(item) { return !!item && !item.soldOut && item.price > 0; }
 
     // 從手機存的購物車還原：只留還買得到的商品，數量限 1～99 的整數。
@@ -157,6 +162,7 @@
     root.HomamaShop = {
         readGroupCode: readGroupCode, bagQty: bagQty, bagLines: bagLines, bagLimit: bagLimit, topProducts: topProducts, paidText: paidText,
         mapProduct: mapProduct, mapProducts: mapProducts, mapSettings: mapSettings,
+        smallPhoto: smallPhoto, photoUnder: photoUnder,
         canBuy: canBuy, restoreCart: restoreCart, MAX_QTY: MAX_QTY,
         orderBody: orderBody, rememberOrder: rememberOrder, orderLink: orderLink, readOrderLink: readOrderLink,
         orderStatus: orderStatus, money: money, lineOrderText: lineOrderText

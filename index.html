@@ -35,6 +35,18 @@
 
     <!--
         =======================================================================
+        ★ 設定區 2：商品資料 (apps/public-api，何媽媽前台讀取接口)
+        說明：Google 回應要約 2 秒，所以放在最前面，網頁一打開就先去讀，不等下面的程式載完。
+        =======================================================================
+    -->
+    <script>
+        const API_URL = "https://script.google.com/macros/s/AKfycbyl_cG6TrIDoAg4OoTz_-bsiVxxhp4R7IQ8e5s2Okw_ZK_9lJ_fJhDu5g309sA_U4t_/exec";
+        const menuRequest = fetch(API_URL);
+        menuRequest.catch(() => {}); // 失敗時由 fetchMenuData 顯示訊息
+    </script>
+
+    <!--
+        =======================================================================
         ★ 樣式庫載入 (Tailwind CSS)
         說明：負責網頁的美觀與排版，請勿更動。
         =======================================================================
@@ -439,7 +451,7 @@
                     <div class="flex-1 overflow-y-auto overscroll-contain px-4 pb-4">
                         <div class="relative">
                             <div ref="gallery" @scroll="onGalleryScroll" class="flex overflow-x-auto snap-x snap-mandatory no-scrollbar rounded-xl bg-gray-100">
-                                <img v-for="(img, idx) in sheetImages" :key="img + idx" :src="img" :alt="sheetItem.name + ' 照片 ' + (idx + 1)"
+                                <img v-for="(img, idx) in sheetImages" :key="img + idx" :src="img" :style="photoUnder(img)" :alt="sheetItem.name + ' 照片 ' + (idx + 1)"
                                      @click="sheetItem.image ? openLightbox(sheetItem, idx) : null"
                                      class="w-full shrink-0 snap-center aspect-square max-h-[42vh] object-contain cursor-zoom-in" :class="sheetItem.soldOut ? 'opacity-60 grayscale' : ''">
                             </div>
@@ -507,7 +519,7 @@
     <script type="text/x-template" id="card-tpl">
         <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden flex flex-row h-32 cursor-pointer active:bg-orange-50/40 transition-colors" @click="shop.openSheet(item)">
             <div class="relative w-32 bg-gray-200 shrink-0">
-                <img :src="shop.getProductImage(item)" :alt="item.name" class="w-full h-full object-cover" :class="item.soldOut ? 'opacity-60 grayscale' : ''" loading="lazy">
+                <img :src="shop.smallPhoto(shop.getProductImage(item))" :data-full="shop.getProductImage(item)" onerror="this.onerror=null; this.src=this.dataset.full" :alt="item.name" class="w-full h-full object-cover" :class="item.soldOut ? 'opacity-60 grayscale' : ''" loading="lazy">
                 <div v-if="item.soldOut" class="absolute inset-0 flex items-center justify-center">
                     <span class="bg-black/65 text-white text-xs font-bold px-2 py-1 rounded">目前缺貨中</span>
                 </div>
@@ -544,13 +556,10 @@
         const { createApp, ref, computed, reactive, onMounted, watch, nextTick, provide } = Vue;
 
         // =======================================================================
-        // ★ 設定區 2：資料庫連線 (Google Apps Script)
+        // ★ 資料連線
         // =======================================================================
 
-        // ★★★ 請修改：填入您的 Google Apps Script 部署網址 ★★★
-        // 範例："https://script.google.com/macros/s/xxxxxxxxx/exec"
-        // 新版讀 apps/public-api（何媽媽前台讀取接口），資料來自後台的「前台資料」。
-        const API_URL = "https://script.google.com/macros/s/AKfycbyl_cG6TrIDoAg4OoTz_-bsiVxxhp4R7IQ8e5s2Okw_ZK_9lJ_fJhDu5g309sA_U4t_/exec";
+        // API_URL 在 <head> 最前面的「設定區 2」。
         const CART_KEY = "homama-cart-v1";
         // 收單程式 apps/order-intake：POST 送訂單、GET ?order=&code= 查單。規則見它的 README。
         const ORDER_URL = "https://script.google.com/macros/s/AKfycbxOyx58F5b6gCeck-AbrZ3rKWdfXkcmZRJYAuKnpAz4Ya-jm747C9Oo-kSELmM9KlotAg/exec";
@@ -586,7 +595,7 @@
                     }
 
                     try {
-                        const res = await fetch(API_URL);
+                        const res = await menuRequest;
                         const data = await res.json();
                         if (data.status !== 'ok') throw new Error(data.message || '讀取失敗');
 
@@ -958,7 +967,7 @@
                 };
                 const askMama = () => openLine('何媽媽您好，我想問我的訂單：');
 
-                provide('shop', { cart, openSheet, getProductImage, formatPrice, increaseQty, decreaseQty, inquirePrice });
+                provide('shop', { cart, openSheet, getProductImage, smallPhoto: HomamaShop.smallPhoto, formatPrice, increaseQty, decreaseQty, inquirePrice });
 
                 return {
                     API_URL,
@@ -1016,6 +1025,7 @@
                     getProductImage,
                     sheetItem,
                     sheetImages,
+                    photoUnder: HomamaShop.photoUnder,
                     galleryIndex,
                     gallery,
                     sheetDrag,

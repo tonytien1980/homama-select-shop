@@ -256,13 +256,13 @@ button:disabled { cursor: not-allowed; }
       <template v-if="top.length">
         <h2 class="main">本團人氣前 {{ top.length }} 名</h2>
         <div class="top3">
-          <button v-for="p in top" :key="p.id" @click="look(p)"><img :src="photo(p)" alt="">{{ p.name }}<span class="main">團內 {{ group.counts[p.id] }} 份</span></button>
+          <button v-for="p in top" :key="p.id" @click="look(p)"><img :src="small(photo(p))" :data-full="photo(p)" onerror="this.onerror=null; this.src=this.dataset.full" alt="">{{ p.name }}<span class="main">團內 {{ group.counts[p.id] }} 份</span></button>
         </div>
       </template>
       <nav class="cats" ref="cats"><button v-for="c in cats" :key="c" :class="{ on: c === cat }" @click="setCat(c)">{{ c }}</button></nav>
       <div v-for="p in shown" :key="p.id" class="item" :class="{ gone: p.soldOut }">
         <button class="see" @click="look(p)">
-          <img :src="photo(p)" alt="" loading="lazy">
+          <img :src="small(photo(p))" :data-full="photo(p)" onerror="this.onerror=null; this.src=this.dataset.full" alt="" loading="lazy">
           <span><b>{{ p.name }}</b><span class="meta">{{ [p.spec, p.portion].filter(Boolean).join('・') }}</span>
             <span v-if="group.counts[p.id]" class="meta main">團內 {{ group.counts[p.id] }} 份</span>
             <span class="price">{{ p.price > 0 ? money(p.price) : '時價' }}</span></span>
@@ -282,7 +282,7 @@ button:disabled { cursor: not-allowed; }
   <div v-if="item && group && open && !group.totals" class="shade" @click.self="back">
     <section class="sheet" role="dialog" aria-modal="true" :aria-label="item.name">
       <div class="in stack">
-        <div class="pics"><img v-for="src in (item.images.length ? item.images : [photo(item)])" :key="src" :src="src" :alt="item.name"></div>
+        <div class="pics"><img v-for="src in (item.images.length ? item.images : [photo(item)])" :key="src" :src="src" :style="under(src)" :alt="item.name"></div>
         <h2>{{ item.name }}</h2>
         <p class="small">{{ [item.brand, item.spec, item.portion].filter(Boolean).join('・') }}</p>
         <p v-if="item.intro">{{ item.intro }}</p>
@@ -496,6 +496,7 @@ const app = createApp({
       top: computed(() => S.topProducts(group.value.counts, products.value, 3)),
       shownNames: computed(() => allNames.value || group.value.members.length <= 6 ? group.value.members : group.value.members.slice(0, 5)),
       photo: p => p.image || settings.value.default_prod_img || 'images/group/bag.webp',
+      small: S.smallPhoto, under: S.photoUnder,
       savedLines: b => b.items.map(it => ({ id: it.id, name: it['品名'], qty: it['數量'], price: it['單價'], subtotal: it['小計'], note: it['備註'] })),
       signed: n => (n < 0 ? '-' : '+') + S.money(Math.abs(n)),
       money: S.money, paidText: S.paidText, paid: mine.paid, members: mine.members, drafts: computed(() => mine.drafts),
